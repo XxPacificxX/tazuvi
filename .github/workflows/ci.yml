@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-boot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install QEMU, xorriso and UEFI firmware
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 xorriso ovmf
+
+      - name: Install the pinned Rust toolchain
+        run: rustup show
+
+      - name: Check formatting
+        run: cd kernel && cargo fmt --check
+
+      - name: Lint
+        run: cd kernel && cargo clippy --release -- -D warnings
+
+      - name: Build and boot in QEMU (BIOS and UEFI)
+        run: make test

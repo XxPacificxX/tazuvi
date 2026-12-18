@@ -1,0 +1,6 @@
+[toolchain]
+# Pinned so every build of the OS uses exactly the same compiler.
+channel = "nightly-2026-12-17"
+components = ["rust-src", "llvm-tools", "clippy", "rustfmt"]
+targets = ["x86_64-unknown-none"]
+profile = "minimal"
