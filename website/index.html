@@ -19,7 +19,7 @@
 </head>
 <body>
 <main>
-  <section class="panel">
+  <section class="panel" data-name="hero">
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="1040 360">
       <defs>
         <linearGradient id="h-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030405"/><stop offset="1" stop-color="#0b1018"/></linearGradient>
@@ -28,11 +28,12 @@
       </defs>
       <rect x="-1200" y="-600" width="4000" height="2100" fill="url(#h-sky)"/>
       <g class="stars" data-x="-600" data-w="2800" data-n="380" data-h="900" data-seed="11"></g>
-      <circle cx="1040" cy="360" r="420" fill="url(#h-glow)"/>
+      <circle class="breathe" cx="1040" cy="360" r="420" fill="url(#h-glow)"/>
       <g transform="rotate(-16 1040 360)"><path d="M560 360A480 92 0 0 1 1520 360" fill="none" stroke="#b8c4d0" stroke-width="3" opacity=".45"/><path d="M500 360A540 112 0 0 1 1580 360" fill="none" stroke="#b8c4d0" stroke-width="1.2" opacity=".25"/></g>
+      <g transform="rotate(-16 1040 360)"><circle r="15" fill="url(#h-pl)"><animateMotion dur="36s" repeatCount="indefinite" path="M560 360A480 92 0 0 0 1520 360A480 92 0 0 0 560 360"/></circle></g>
       <circle cx="1040" cy="360" r="250" fill="url(#h-pl)"/>
       <g transform="rotate(-16 1040 360)" fill="none"><path d="M560 360A480 92 0 0 0 1520 360" stroke="#030405" stroke-width="14"/><path d="M560 360A480 92 0 0 0 1520 360" stroke="#e8eaed" stroke-width="4"/><path d="M500 360A540 112 0 0 0 1580 360" stroke="#b8c4d0" stroke-width="1.2" opacity=".35"/></g>
-      <g transform="rotate(-16 1040 360)"><circle cx="1520" cy="360" r="15" fill="url(#h-pl)"/></g>
+      <g transform="rotate(-16 1040 360)"><circle r="15" fill="url(#h-pl)"><animateMotion dur="36s" repeatCount="indefinite" path="M560 360A480 92 0 0 0 1520 360A480 92 0 0 0 560 360"/><animate attributeName="opacity" values="1;0" keyTimes="0;.5" dur="36s" calcMode="discrete" repeatCount="indefinite"/></circle></g>
     </svg>
     <div class="txt">
       <span class="kick">Open source · Privacy first</span>
@@ -42,7 +43,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-name="os">
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="1000 360">
       <rect x="-1200" y="-600" width="4000" height="2100" fill="#050608"/>
       <g class="stars" data-x="-600" data-w="2800" data-n="90" data-seed="4"></g>
@@ -52,6 +53,15 @@
         <circle cx="1000" cy="360" r="130" stroke="#8a95a3" stroke-width="2"/>
       </g>
       <circle cx="1000" cy="360" r="110" fill="#c9d3de" opacity=".06"/>
+      <g fill="none" stroke="#c9d3de">
+        <circle cx="1000" cy="360" r="62" stroke-width="2"><animate attributeName="r" values="62;330" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="4s" repeatCount="indefinite"/></circle>
+        <circle cx="1000" cy="360" r="62" stroke-width="2"><animate attributeName="r" values="62;330" dur="4s" begin="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="4s" begin="2s" repeatCount="indefinite"/></circle>
+      </g>
+      <g fill="#e8eaed">
+        <circle r="5"><animateMotion dur="9s" repeatCount="indefinite" path="M1000 130A230 230 0 1 1 999.9 130"/></circle>
+        <circle r="4"><animateMotion dur="14s" repeatCount="indefinite" path="M1330 360A330 330 0 1 0 1330 360.1"/></circle>
+        <circle r="4"><animateMotion dur="6s" repeatCount="indefinite" path="M870 360A130 130 0 1 1 870 360.1"/></circle>
+      </g>
       <circle cx="1000" cy="360" r="62" fill="#c9d3de"/>
       <g font-family="Inter, sans-serif" font-size="17" fill="#a3acb8" text-anchor="middle">
         <g fill="#0e1219" stroke="#2c3440"><rect x="1090" y="128" width="110" height="40" rx="20"/><rect x="700" y="210" width="130" height="40" rx="20"/><rect x="1180" y="450" width="130" height="40" rx="20"/><rect x="740" y="500" width="110" height="40" rx="20"/><rect x="940" y="640" width="130" height="40" rx="20"/></g>
@@ -67,7 +77,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-name="phone">
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="1000 400">
       <defs>
         <linearGradient id="p-m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a7380"/><stop offset=".5" stop-color="#1c2129"/><stop offset="1" stop-color="#3c434e"/></linearGradient>
@@ -79,7 +89,7 @@
       <ellipse cx="800" cy="1500" rx="1400" ry="820" fill="#07090d" stroke="#b8c4d0" stroke-opacity=".5" stroke-width="2"/>
       <ellipse cx="800" cy="680" rx="900" ry="120" fill="url(#p-hz)"/>
       <ellipse cx="1000" cy="752" rx="190" ry="22" fill="#000" opacity=".8"/>
-      <g transform="rotate(8 1000 400)">
+      <g class="float"><g transform="rotate(8 1000 400)">
         <rect x="1140" y="140" width="12" height="70" rx="4" fill="#c9d3de"/>
         <rect x="1140" y="226" width="12" height="70" rx="4" fill="#3c434e"/>
         <rect x="1140" y="312" width="12" height="70" rx="4" fill="#3c434e"/>
@@ -89,7 +99,7 @@
         <text x="1000" y="200" text-anchor="middle" fill="#f2f4f1" font-family="Archivo, sans-serif" font-size="72" font-weight="300">07:42</text>
         <g font-family="Inter, sans-serif"><rect x="890" y="250" width="220" height="80" rx="18" fill="#151b25"/><text x="908" y="280" fill="#a3acb8" font-size="14">Camera</text><text x="908" y="310" fill="#f2f4f1" font-size="22" font-weight="600">Cut off</text>
         <rect x="890" y="344" width="220" height="80" rx="18" fill="#151b25"/><text x="908" y="374" fill="#a3acb8" font-size="14">Privacy ledger</text><text x="908" y="404" fill="#f2f4f1" font-size="22" font-weight="600">0 bytes shared</text></g>
-      </g>
+      </g></g>
     </svg>
     <div class="txt">
       <span class="kick">Tazuvi Phone · Concept</span>
@@ -99,7 +109,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-name="computers">
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="960 370">
       <defs>
         <linearGradient id="b-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a525e"/><stop offset="1" stop-color="#1c2129"/></linearGradient>
@@ -111,17 +121,7 @@
       <ellipse cx="960" cy="670" rx="520" ry="26" fill="#000" opacity=".8"/>
       <rect x="610" y="130" width="700" height="460" rx="22" fill="url(#b-l)"/>
       <rect x="632" y="156" width="656" height="412" rx="8" fill="#0b0f16"/>
-      <g font-family="monospace" font-size="20">
-        <text x="664" y="206" fill="#b8c4d0">Tazuvi v0.1.0</text>
-        <text x="664" y="238" fill="#f2f4f1">Open source, security-first operating system</text>
-        <text x="664" y="294" fill="#f2f4f1">Hardware protections:</text>
-        <text x="688" y="326" fill="#f2f4f1">Never-execute data pages (NX)</text><text x="1200" y="326" fill="#9cc2a8">on</text>
-        <text x="688" y="356" fill="#f2f4f1">Read-only memory enforced (WP)</text><text x="1200" y="356" fill="#9cc2a8">on</text>
-        <text x="688" y="386" fill="#f2f4f1">Block kernel running user code</text><text x="1200" y="386" fill="#9cc2a8">on</text>
-        <text x="688" y="416" fill="#f2f4f1">Block kernel reading user data</text><text x="1200" y="416" fill="#9cc2a8">on</text>
-        <text x="688" y="446" fill="#f2f4f1">Hide CPU tables from apps</text><text x="1200" y="446" fill="#9cc2a8">on</text>
-        <text x="664" y="506" fill="#f2f4f1">boot ok</text>
-      </g>
+      <g font-family="monospace" font-size="20"><text x="664" y="206" fill="#b8c4d0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.05;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Tazuvi v0.1.0</text><text x="664" y="238" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Open source, security-first operating system</text><text x="664" y="294" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.19;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Hardware protections:</text><text x="688" y="326" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.26;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Never-execute data pages (NX)</text><text x="1200" y="326" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.26;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="688" y="356" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.33;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Read-only memory enforced (WP)</text><text x="1200" y="356" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.33;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="688" y="386" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.4;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Block kernel running user code</text><text x="1200" y="386" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.4;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="688" y="416" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.47;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Block kernel reading user data</text><text x="1200" y="416" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.47;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="688" y="446" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.54;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Hide CPU tables from apps</text><text x="1200" y="446" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.54;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="664" y="506" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.61;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>boot ok</text><rect x="664" y="514" width="12" height="4" fill="#f2f4f1"><animate attributeName="opacity" values="1;0" dur="1s" calcMode="discrete" repeatCount="indefinite"/></rect></g>
       <path d="M520 592h880l-46 70H566Z" fill="url(#b-b)"/>
       <path d="M566 662h788l-10 14H576Z" fill="#14181e"/>
       <rect x="900" y="614" width="120" height="24" rx="5" fill="#3c434e"/>
@@ -134,7 +134,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-name="business">
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="920 350">
       <rect x="-1200" y="-600" width="4000" height="2100" fill="#050608"/>
       <g class="stars" data-x="-600" data-w="2800" data-n="80" data-seed="15"></g>
@@ -148,6 +148,7 @@
         <rect x="766" y="194" width="150" height="84" rx="12" fill="#151b25"/><text x="786" y="236" fill="#f2f4f1" font-size="34" font-weight="700">24</text><text x="786" y="262" fill="#a3acb8" font-size="14">devices</text>
         <rect x="930" y="194" width="150" height="84" rx="12" fill="#151b25"/><text x="950" y="236" fill="#f2f4f1" font-size="34" font-weight="700">24</text><text x="950" y="262" fill="#a3acb8" font-size="14">vaults locked</text>
         <rect x="1094" y="194" width="160" height="84" rx="12" fill="#151b25"/><text x="1114" y="236" fill="#f2f4f1" font-size="34" font-weight="700">0</text><text x="1114" y="262" fill="#a3acb8" font-size="14">bytes sent out</text>
+        <rect x="766" y="296" width="488" height="2" fill="#c9d3de" opacity=".5"><animate attributeName="y" values="296;466;296" dur="7s" repeatCount="indefinite"/></rect>
         <g font-size="15"><rect x="766" y="296" width="488" height="50" rx="10" fill="#151b25"/><circle cx="790" cy="321" r="6" fill="#9cc2a8"/><text x="806" y="326" fill="#f2f4f1">Front desk Station</text><text x="1234" y="326" text-anchor="end" fill="#c9d3de">Protected</text>
         <rect x="766" y="356" width="488" height="50" rx="10" fill="#151b25"/><circle cx="790" cy="381" r="6" fill="#9cc2a8"/><text x="806" y="386" fill="#f2f4f1">Office laptop</text><text x="1234" y="386" text-anchor="end" fill="#c9d3de">Protected</text>
         <rect x="766" y="416" width="488" height="50" rx="10" fill="#151b25"/><circle cx="790" cy="441" r="6" fill="#a3acb8"/><text x="806" y="446" fill="#f2f4f1">Staff phone, lost</text><text x="1234" y="446" text-anchor="end" fill="#c9d3de">Locked remotely</text></g>
@@ -161,9 +162,9 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-name="boot">
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-1200" y="-600" width="4000" height="2100" fill="#050608"/><g class="stars" data-x="-600" data-w="2800" data-n="140" data-seed="31"></g></svg>
-    <img class="shot" src="assets/first-boot.png" width="900" height="420" alt="The real Tazuvi kernel booted in an emulator, listing five hardware protections, all on, and ending with boot ok">
+    <img class="shot drift" src="assets/first-boot.png" width="900" height="420" alt="The real Tazuvi kernel booted in an emulator, listing five hardware protections, all on, and ending with boot ok">
     <div class="txt">
       <span class="kick">Live today</span>
       <h2>It already boots</h2>
@@ -172,9 +173,9 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-name="promise">
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-1200" y="-600" width="4000" height="2100" fill="#030405"/><g class="stars" data-x="-600" data-w="2800" data-n="100" data-seed="42"></g></svg>
-    <div class="zero" aria-hidden="true">0</div>
+    <div class="zero breathe" aria-hidden="true">0</div>
     <div class="txt">
       <span class="kick">Our promise</span>
       <h2>Bytes of your data sold. Ever</h2>
@@ -205,6 +206,43 @@
   const framer = new ResizeObserver(frame);
   arts.forEach(a => framer.observe(a));
   frame();
+
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const panels = [...document.querySelectorAll(".panel")];
+
+  // Optional real footage: add a file name to VIDEOS, e.g. hero: "assets/video/hero.mp4".
+  const VIDEOS = {};
+  for (const p of panels) {
+    const src = VIDEOS[p.dataset.name];
+    if (!src || calm) continue;
+    const v = Object.assign(document.createElement("video"), { src, muted: true, loop: true, autoplay: true, playsInline: true, className: "bg" });
+    v.setAttribute("aria-hidden", "true");
+    p.prepend(v);
+  }
+
+  if (calm) { document.querySelectorAll("svg").forEach(s => s.pauseAnimations?.()); }
+  else {
+    // Text rises in as each panel arrives; the first is shown at once.
+    document.documentElement.classList.add("motion");
+    panels[0].classList.add("in");
+    const seen = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), { threshold: 0.25 });
+    panels.forEach(p => seen.observe(p));
+    // Artwork eases from slightly zoomed to rest, with a little parallax.
+    let ticking = false;
+    const scroll = () => {
+      ticking = false;
+      const vh = innerHeight;
+      for (const p of panels) {
+        const r = p.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) continue;
+        const t = Math.min(1, Math.max(-1, r.top / vh));
+        const art = p.querySelector(":scope > svg, :scope > video");
+        if (art) art.style.transform = `translateY(${(t * 12).toFixed(1)}%) scale(${(1 + Math.abs(t) * 0.08).toFixed(3)})`;
+      }
+    };
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(scroll); } }, { passive: true });
+    scroll();
+  }
 }
 </script>
 </body>

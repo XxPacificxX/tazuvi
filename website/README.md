@@ -26,3 +26,15 @@ privacy-respecting form service) before launch.
 `.github/workflows/pages.yml` deploys this folder to GitHub Pages on every push
 to `main` that touches `website/`. Turn it on once under the repository's
 Settings, Pages, Source: GitHub Actions.
+
+## Motion and video
+
+Each home page panel is a looping animated scene drawn in SVG, and text and
+artwork ease in as you scroll. All motion stops for visitors who ask their
+system for reduced motion.
+
+To use real footage behind a panel, put an MP4 in `assets/video/` and add it
+to `VIDEOS` near the end of `index.html`, keyed by the panel's `data-name`
+(`hero`, `os`, `phone`, `computers`, `business`, `boot`, `promise`), for
+example `hero: "assets/video/hero.mp4"`. Keep clips short (10 to 20 seconds),
+silent, under about 8 MB, and only use footage you own or have a licence for.
