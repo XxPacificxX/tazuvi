@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tazuvi brand</title>
+<meta name="claude:search" content="The Tazuvi brand guidelines page: the ringed-planet logo with the Tazuvi name inside its orbit, the app symbol, the dark colour palette with no bright colours, the typefaces, the voice in three words and rules for using the logo. Dark brand book or style guide page.">
+<meta name="description" content="Tazuvi brand guidelines: logo, symbol, colours, type and voice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/brand/tazuvi-symbol.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.plate { overflow: hidden; border-radius: 20px; border: 1px solid var(--line); background: #050608; display: grid; place-items: center; padding: clamp(32px, 6vw, 80px); }
+.plate img { width: min(100%, 640px); }
+.logos { display: grid; gap: 20px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.logos .plate:last-child img { width: min(100%, 220px); }
+@media (max-width: 760px) { .logos { grid-template-columns: 1fr; } }
+.sw8 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+.chip { border-radius: 14px; border: 1px solid var(--line); overflow: hidden; background: var(--bg2); }
+.chip i { display: block; height: 110px; }
+.chip div { padding: 12px 14px; font-size: 14px; }
+.chip b { display: block; font-size: 15px; }
+.chip code { color: var(--dim); }
+.words { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.words h3 { font-size: clamp(30px, 3.4vw, 44px); }
+.type { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.type .big { font: 700 clamp(48px, 7vw, 96px)/1 var(--wide); font-stretch: 125%; margin: 10px 0 14px; }
+.type .bigb { font: 500 clamp(40px, 6vw, 80px)/1 var(--body); margin: 10px 0 14px; }
+.rules { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.rules .plate { padding: 28px; min-height: 170px; }
+.rules img { width: 100%; }
+.no { color: var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <section class="band" style="padding-top:120px">
+    <div class="wrap">
+      <span class="tag">Brand guidelines</span>
+      <h1>The Tazuvi brand.</h1>
+      <p class="lead">A ringed planet with the name inside its orbit: a world of your own, with your data kept within it. Dark, quiet and exact, like the night sky it comes from.</p>
+      <div class="toc"><a href="#logo">Logo</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#voice">Voice</a><a href="#use">Using the logo</a></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="logo">
+    <div class="wrap">
+      <div class="head">
+        <h2>Logo and symbol.</h2>
+        <p>The wordmark sits inside a tilted orbit that passes behind the letters and back in front of them, with a small planet riding the ring. The symbol is the planet on its own, for app icons and small spaces.</p>
+      </div>
+      <div class="logos">
+        <div class="plate"><img src="assets/brand/tazuvi-logo.svg" alt="Tazuvi logo: the word TAZUVI inside a planet's orbit ring, with a small silver planet on the ring"></div>
+        <div class="plate"><img src="assets/brand/tazuvi-symbol.svg" alt="Tazuvi symbol: a silver ringed planet on a black rounded square"></div>
+      </div>
+      <div class="row" style="margin-top:24px">
+        <a class="btn ghost sm" href="assets/brand/tazuvi-logo.svg">Open logo SVG</a>
+        <a class="btn ghost sm" href="assets/brand/tazuvi-symbol.svg">Open symbol SVG</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="colour">
+    <div class="wrap">
+      <div class="head">
+        <h2>Colour: night, silver and nothing loud.</h2>
+        <p>Tazuvi never shouts. Near-black grounds, lunar white text and cool silver for emphasis. The two status colours are muted on purpose and used only for on and off.</p>
+      </div>
+      <div class="sw8" id="sw8"></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="type">
+    <div class="wrap">
+      <div class="head">
+        <h2>Two typefaces.</h2>
+        <p>Both are free and open source, like Tazuvi itself.</p>
+      </div>
+      <div class="type">
+        <div class="card"><span class="dim">Headlines</span><div class="big">Archivo</div><p class="dim">Archivo Expanded, semibold and bold, at 112 to 125% width. Sentence case. Wide letters give the calm, engineered feel of a launch site.</p></div>
+        <div class="card"><span class="dim">Everything else</span><div class="bigb">Inter</div><p class="dim">Inter, regular to semibold, for body text, labels and interfaces. Highly legible on screens, at any size.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="voice">
+    <div class="wrap">
+      <div class="head">
+        <h2>The voice, in three words.</h2>
+        <p>We talk to technical people first, but anyone should be able to follow us.</p>
+      </div>
+      <div class="words" id="words"></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="use">
+    <div class="wrap">
+      <div class="head">
+        <h2>Using the logo.</h2>
+        <p>Keep it on dark backgrounds, keep space around it, and leave its shape alone.</p>
+      </div>
+      <div class="rules">
+        <div><div class="plate"><img src="assets/brand/tazuvi-logo.svg" alt=""></div><p style="margin-top:12px">Use it on black or very dark grey, with at least the planet's width of space on every side.</p></div>
+        <div><div class="plate" style="background:#e8eaed"><img src="assets/brand/tazuvi-logo.svg" alt="" style="opacity:.25"></div><p class="no" style="margin-top:12px">Don't put it on light or busy backgrounds.</p></div>
+        <div><div class="plate"><img src="assets/brand/tazuvi-logo.svg" alt="" style="transform:scaleX(1.5)"></div><p class="no" style="margin-top:12px">Don't stretch, rotate or redraw it, or take the ring away from the name.</p></div>
+        <div><div class="plate"><img src="assets/brand/tazuvi-logo.svg" alt="" style="filter:sepia(1) saturate(6) hue-rotate(-30deg)"></div><p class="no" style="margin-top:12px">Don't recolour it. It's always lunar white and silver.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+  const sw = [
+    ["Void", "#050608", "Page background"],
+    ["Obsidian", "#0e1219", "Alternate sections"],
+    ["Graphite", "#151b25", "Cards and panels"],
+    ["Orbit line", "#262e3b", "Borders and rules"],
+    ["Dust", "#a3acb8", "Secondary text"],
+    ["Halo silver", "#c9d3de", "Emphasis, buttons, focus"],
+    ["Lunar white", "#f2f4f1", "Main text and the logo"],
+    ["Sage", "#9cc2a8", "Status: on, safe"],
+  ];
+  document.getElementById("sw8").innerHTML = sw.map(([n, h, u]) => `<div class="chip"><i style="background:${h}"></i><div><b>${n}</b><code>${h}</code><br><span class="dim">${u}</span></div></div>`).join("");
+
+  const words = [
+    ["Calm", "No alarms, no scare tactics. We explain risks plainly and let the facts do the work.", "Your camera is off.", "WARNING: hackers could be watching!"],
+    ["Precise", "We say exactly what is true today and what is planned. Numbers over adjectives.", "Five CPU protections are on at boot.", "Military-grade unhackable security."],
+    ["Sovereign", "You own the device. We write as if the person reading is in charge, because they are.", "You decide what each app can reach.", "We keep you safe."],
+  ];
+  document.getElementById("words").innerHTML = words.map(([w, p, y, n]) => `<div class="card"><h3>${w}</h3><p class="dim">${p}</p><p><b>Say:</b> ${y}</p><p class="no"><b>Not:</b> ${n}</p></div>`).join("");
+}
+</script>
+</body>
+</html>

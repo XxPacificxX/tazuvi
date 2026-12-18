@@ -12,6 +12,7 @@ tracking. Open `index.html` in a browser to view it.
 | `security.html` | Trust promise, honest threat model, reporting security issues |
 | `roadmap.html` | The step-by-step plan |
 | `developers.html` | Build from source and contribute |
+| `brand.html` | Brand guidelines: logo, colours, type, voice |
 
 Shared header, footer and styles live in `assets/site.js` and
 `assets/site.css`. The only outside requests are Google Fonts; the site falls

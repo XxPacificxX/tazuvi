@@ -10,12 +10,12 @@
   ];
   const repo = "https://github.com/xxpacificxx/elara";
   const here = location.pathname.split("/").pop() || "index.html";
-  const mark = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.4 5 13.2 12 15 7-1.8 12-7.6 12-15V7L16 2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 11h12M16 11v12" stroke="#ff5a36" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+  const mark = (id) => `<svg viewBox="-50 -24 436 112" aria-hidden="true"><defs><radialGradient id="${id}" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#f1f4f7"/><stop offset=".45" stop-color="#9aa4b1"/><stop offset="1" stop-color="#2a3038"/></radialGradient></defs><g transform="rotate(-2 166 44)"><path d="M-40 44A206 28 0 0 1 372 44" fill="none" stroke="#b8c4d0" stroke-width="2.5" opacity=".55"/></g><g fill="none" stroke="#e8eaed" stroke-width="8" stroke-linejoin="miter" stroke-miterlimit="10"><path d="M0 4H50M25 4V60"/><path d="M64 60 91 4 118 60"/><path d="M132 4H178L132 56H178"/><path d="M196 0V34A26 26 0 0 0 248 34V0"/><path d="M262 4 289 60 316 4"/><path d="M332 0V60"/></g><g transform="rotate(-2 166 44)"><path d="M-40 44A206 28 0 0 0 372 44" fill="none" stroke="#050608" stroke-width="9"/><path d="M-40 44A206 28 0 0 0 372 44" fill="none" stroke="#e8eaed" stroke-width="3"/><circle cx="372" cy="44" r="14" fill="#050608"/><circle cx="372" cy="44" r="11" fill="url(#${id})"/></g></svg>`;
 
   const top = document.createElement("header");
   top.className = "top";
   top.innerHTML = `
-    <a class="logo" href="index.html" aria-label="Tazuvi home">${mark}TAZUVI</a>
+    <a class="logo" href="index.html" aria-label="Tazuvi home">${mark("tz-a")}</a>
     <button class="menu" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Open menu">☰</button>
     <nav class="nav" id="nav">${pages.map(([href, name]) =>
       `<a href="${href}"${href === here ? ' aria-current="page"' : ""}>${name}</a>`).join("")}</nav>
@@ -32,7 +32,7 @@
 
   const cols = [
     ["Products", [["os.html", "Tazuvi OS"], ["devices.html#phone", "Tazuvi Phone"], ["devices.html#book", "Tazuvi Book"], ["devices.html#station", "Tazuvi Station"]]],
-    ["Company", [["business.html", "For business"], ["security.html", "Our promise"], ["roadmap.html", "Roadmap"], ["business.html#contact", "Contact"]]],
+    ["Company", [["business.html", "For business"], ["security.html", "Our promise"], ["roadmap.html", "Roadmap"], ["brand.html", "Brand"], ["business.html#contact", "Contact"]]],
     ["Open source", [[repo, "Source code"], ["developers.html", "Build it yourself"], ["security.html#report", "Report a security issue"], [repo + "/blob/main/docs/ROADMAP.md", "Technical roadmap"]]],
   ];
   const foot = document.createElement("footer");
@@ -40,7 +40,7 @@
   foot.innerHTML = `
     <div class="cols">
       <div>
-        <a class="logo" href="index.html">${mark}TAZUVI</a>
+        <a class="logo" href="index.html" aria-label="Tazuvi home">${mark("tz-b")}</a>
         <p class="dim" style="margin-top:16px;max-width:26em">Open source computers, phones and an operating system that answer to the people who own them. Your data is never sold.</p>
       </div>
       ${cols.map(([h, links]) => `<div><h4>${h}</h4>${links.map(([href, t]) => `<a href="${href}">${t}</a>`).join("")}</div>`).join("")}
