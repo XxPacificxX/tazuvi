@@ -26,7 +26,7 @@ use serial::Serial;
 use sync::SpinLock;
 
 /// The operating system's name, shown at boot.
-pub const OS_NAME: &str = "Orivo";
+pub const OS_NAME: &str = "Tazuvi";
 pub const OS_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 // ---- Requests to the Limine bootloader -------------------------------------

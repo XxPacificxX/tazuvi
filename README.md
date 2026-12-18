@@ -1,13 +1,13 @@
-# Orivo
+# Tazuvi
 
-Orivo is an open source, security-first operating system for computers and,
+Tazuvi is an open source, security-first operating system for computers and,
 later, phones. It is written from scratch in Rust, for people and businesses
 who want devices they can trust.
 
 **Our promise:** all the code is public, nothing is collected about you by
 default, and your data is never sold.
 
-![Orivo booting in QEMU](docs/first-boot.png)
+![Tazuvi booting in QEMU](docs/first-boot.png)
 
 ## Status
 
