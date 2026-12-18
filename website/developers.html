@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Tazuvi yourself</title>
+<meta name="claude:search" content="The developers page of the Tazuvi website: how to build and boot the open source Tazuvi operating system from source in an emulator, with copyable terminal commands, the project's design rules and ways to contribute. Dark, space-inspired page with a terminal-style hero and code blocks.">
+<meta name="description" content="Build and boot Tazuvi from source in a few commands, read the design rules, and contribute to the open source, security-first OS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.term { background: #0b1120; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 40px 100px #000a; }
+.term header { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.term header i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+.term pre { border: 0; border-radius: 0; background: none; line-height: 1.7; font-size: 14px; }
+.c { color: #8fd3ff; } .g { color: var(--ok); } .d { color: var(--dim); }
+.codes { display: grid; gap: 18px; }
+
+</style>
+</head>
+<body>
+<main>
+  <section class="hero band sub">
+    <svg class="sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="1600" height="900" fill="#07090c"/><g class="stars" data-n="120" data-seed="29"></g>
+    </svg>
+    <div class="wrap grid two">
+      <div>
+        <span class="tag live">Boots today</span>
+        <h1>Build it, boot it, read every line.</h1>
+        <p class="lead">Tazuvi is free software. You can build the whole system from source and boot it in an emulator in a few minutes, on Linux or on Windows with WSL.</p>
+        <div class="row"><a class="btn" href="https://github.com/xxpacificxx/elara">Open the repository</a><a class="btn ghost" href="#build">How to build</a></div>
+      </div>
+      <div class="term" role="img" aria-label="Terminal showing make run building Tazuvi and the kernel reporting boot ok">
+        <header><i></i><i></i><i></i></header>
+<pre><span class="d">$</span> git clone https://github.com/xxpacificxx/elara
+<span class="d">$</span> cd elara &amp;&amp; make run
+<span class="d">   Compiling kernel v0.1.0</span>
+<span class="d">    Finished release</span>
+<span class="d">   Writing build/os.iso</span>
+
+<span class="c">Tazuvi v0.1.0</span>
+Hardware protections:
+  Never-execute data pages (NX)   <span class="g">on</span>
+  Read-only memory enforced (WP)  <span class="g">on</span>
+  Block kernel running user code  <span class="g">on</span>
+  Block kernel reading user data  <span class="g">on</span>
+  Hide CPU tables from apps       <span class="g">on</span>
+
+boot ok</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="build">
+    <div class="wrap grid two" style="align-items:start">
+      <div>
+        <h2>Build and run.</h2>
+        <p class="lead">You need rustup, QEMU, xorriso, make, git and a C compiler. The right Rust version installs itself. Add OVMF if you want to test UEFI boot.</p>
+        <p class="dim">The bootable image is written to <code>build/os.iso</code>. You can also write it to a USB stick and boot a real PC from it.</p>
+      </div>
+      <div class="codes" id="codes"></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="head">
+        <h2>The rules every change follows.</h2>
+        <p>These keep Tazuvi small enough to audit and strict enough to trust.</p>
+      </div>
+      <div class="grid" id="rules"></div>
+    </div>
+  </section>
+
+  <section class="band alt">
+    <div class="wrap">
+      <div class="head">
+        <h2>Ways to help.</h2>
+        <p>You don't need to be a kernel developer. Every part of Tazuvi needs people.</p>
+      </div>
+      <div class="grid" id="help"></div>
+    </div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+  const codes = [
+    ["On Ubuntu or Debian", "sudo apt install qemu-system-x86 xorriso ovmf build-essential git"],
+    ["Get the code", "git clone https://github.com/xxpacificxx/elara\ncd elara"],
+    ["Boot it", "make run    # build a bootable ISO and start it in QEMU\nmake test   # boot it without a screen and check it works"],
+  ];
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const box = document.getElementById("codes");
+  box.innerHTML = codes.map(([h, c], i) => `<div><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">${h}</h3><button class="btn ghost sm" type="button" data-i="${i}">Copy</button></div><pre id="code-${i}">${esc(c)}</pre></div>`).join("");
+  box.addEventListener("click", async e => {
+    const b = e.target.closest("button[data-i]");
+    if (!b) return;
+    try { await navigator.clipboard.writeText(codes[b.dataset.i][1]); b.textContent = "Copied"; }
+    catch { b.textContent = "Select and copy"; }
+    setTimeout(() => (b.textContent = "Copy"), 1800);
+  });
+
+  const rules = [
+    ["Memory-safe language", "Rust, so the memory bugs behind most security holes can't happen."],
+    ["Microkernel", "The kernel stays tiny. Drivers, file systems and apps are separate, isolated programs."],
+    ["Least privilege", "A program gets only the access it is explicitly given, never broad permissions."],
+    ["Write or run, never both", "Every page of memory is either writable or executable."],
+    ["Few dependencies", "Every outside library is code we have to trust, so the list stays short and versions are pinned."],
+    ["Boots on every change", "CI builds the system and boots it in QEMU, BIOS and UEFI, before anything merges."],
+  ];
+  document.getElementById("rules").innerHTML = rules.map(([h, p]) => `<div class="card"><h3>${h}</h3><p class="dim">${p}</p></div>`).join("");
+
+  const repo = "https://github.com/xxpacificxx/elara";
+  const help = [
+    ["Write kernel code", "Pick up a task from step 2 of the roadmap: interrupts, page tables or message passing.", repo + "/blob/main/docs/ROADMAP.md", "See the roadmap"],
+    ["Break things", "Security researchers: try to escape the protections, then tell us privately.", "security.html#report", "Report an issue"],
+    ["Test on your hardware", "Boot the ISO from a USB stick on your PC and tell us what happened.", repo + "/issues", "Open an issue"],
+    ["Design and write", "Help make privacy understandable: interface design, docs and translations.", repo, "Get involved"],
+  ];
+  document.getElementById("help").innerHTML = help.map(([h, p, l, t]) => `<div class="card"><h3>${h}</h3><p class="dim">${p}</p><p><a href="${l}">${t} →</a></p></div>`).join("");
+}
+</script>
+</body>
+</html>

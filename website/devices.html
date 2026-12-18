@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tazuvi devices</title>
+<meta name="claude:search" content="The devices page of the Tazuvi website, showing concept hardware: the Tazuvi Phone with physical kill switches you can try, the Tazuvi Book laptop and the Tazuvi Station desk computer, each with a drawn render and target specs. Dark, space-inspired product showcase similar to a hardware launch page.">
+<meta name="description" content="Tazuvi Phone, Tazuvi Book and Tazuvi Station: concept devices with physical privacy switches, open firmware and tamper-evident boot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.dev { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.dev.flip > :first-child { order: 2; }
+@media (max-width: 860px) { .dev { grid-template-columns: 1fr; } .dev.flip > :first-child { order: 0; } }
+.render { width: 100%; max-height: 640px; }
+.specs { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0 28px; }
+.specs div { padding: 14px 0; border-top: 1px solid var(--line); }
+.specs b { display: block; font-weight: 600; }
+.specs span { color: var(--dim); font-size: 15px; }
+#ph-state { margin-top: 16px; font-size: 15px; color: var(--dim); }
+#ph-state b { color: var(--ink); }
+.sw-cut { transition: fill .25s; }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero band" style="min-height:62vh">
+    <svg class="sky" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070a"/><stop offset="1" stop-color="#151b25"/></linearGradient>
+        <linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5a36" stop-opacity="0"/><stop offset=".5" stop-color="#ffe4d4"/><stop offset="1" stop-color="#ff5a36" stop-opacity="0"/></linearGradient>
+      </defs>
+      <rect width="1600" height="700" fill="url(#s)"/>
+      <g class="stars" data-n="160" data-h="560" data-seed="21"></g>
+      <ellipse cx="800" cy="1500" rx="1500" ry="880" fill="#07090c" stroke="url(#r)" stroke-width="2.5"/>
+    </svg>
+    <div class="wrap">
+      <span class="tag">Concepts in development</span>
+      <h1>Hardware with an off switch that means off.</h1>
+      <p class="lead">Software can be fooled. A cut wire can't. Tazuvi devices pair the Tazuvi OS with physical switches, open firmware and a boot chain that refuses tampered code.</p>
+      <div class="toc"><a href="#phone">Tazuvi Phone</a><a href="#book">Tazuvi Book</a><a href="#station">Tazuvi Station</a></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="phone">
+    <div class="wrap dev">
+      <svg class="render" viewBox="0 0 520 640" role="img" aria-label="Tazuvi Phone front and side views, with three physical switches for camera, microphone and radios">
+        <defs>
+          <linearGradient id="pm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a6270"/><stop offset=".5" stop-color="#1c2129"/><stop offset="1" stop-color="#3c434e"/></linearGradient>
+          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121822"/><stop offset="1" stop-color="#1d1418"/></linearGradient>
+        </defs>
+        <ellipse cx="230" cy="612" rx="170" ry="16" fill="#000" opacity=".55"/>
+        <rect x="90" y="20" width="280" height="580" rx="44" fill="url(#pm)"/>
+        <rect x="98" y="28" width="264" height="564" rx="37" fill="#05070a"/>
+        <rect x="106" y="36" width="248" height="548" rx="31" fill="url(#pg)"/>
+        <circle cx="230" cy="60" r="6" fill="#000" stroke="#1f2630"/>
+        <text x="230" y="150" text-anchor="middle" fill="#f2f4f1" font-family="Archivo, sans-serif" font-size="60" font-weight="300">07:42</text>
+        <g font-family="Inter, sans-serif">
+          <rect x="126" y="196" width="208" height="70" rx="16" fill="#151b25"/><text x="142" y="224" fill="#a3acb8" font-size="12">Privacy ledger</text><text x="142" y="250" fill="#f2f4f1" font-size="22" font-weight="600">0 bytes shared</text>
+          <g id="ph-cards"></g>
+        </g>
+        <rect x="370" y="120" width="10" height="56" rx="3" class="sw-cut" id="ph-sw-cam"/>
+        <rect x="370" y="190" width="10" height="56" rx="3" class="sw-cut" id="ph-sw-mic"/>
+        <rect x="370" y="260" width="10" height="56" rx="3" class="sw-cut" id="ph-sw-rad"/>
+        <g font-family="Inter, sans-serif" font-size="14" fill="#a3acb8"><path d="M386 148h30M386 218h30M386 288h30" stroke="#3a4352"/><text x="424" y="153">Camera</text><text x="424" y="223">Microphone</text><text x="424" y="293">Radios</text></g>
+        <path d="M200 560h60" stroke="#f2f4f1" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+      </svg>
+      <div>
+        <span class="tag">Concept</span>
+        <h2>Tazuvi Phone</h2>
+        <p class="lead">Three switches on the side physically disconnect the camera, the microphone and every radio. When a switch is off, no software, ours included, can turn it back on.</p>
+        <div id="ph-sw"></div>
+        <p id="ph-state" aria-live="polite"></p>
+        <div class="specs" id="ph-specs"></div>
+        <p class="note" style="margin-top:16px">Target specs for the first phone. They will change as the hardware is chosen.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="book">
+    <div class="wrap dev flip">
+      <svg class="render" viewBox="0 0 560 420" role="img" aria-label="Tazuvi Book laptop, open, showing the Tazuvi boot screen, with a webcam shutter and a microphone switch">
+        <defs>
+          <linearGradient id="bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a525e"/><stop offset="1" stop-color="#1c2129"/></linearGradient>
+          <linearGradient id="bb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6270"/><stop offset="1" stop-color="#2a3038"/></linearGradient>
+        </defs>
+        <ellipse cx="280" cy="372" rx="250" ry="14" fill="#000" opacity=".55"/>
+        <rect x="80" y="30" width="400" height="270" rx="16" fill="url(#bl)"/>
+        <rect x="94" y="48" width="372" height="236" rx="6" fill="#0b1120"/>
+        <rect x="262" y="35" width="36" height="9" rx="4" fill="#ff5a36"/>
+        <g font-family="monospace" font-size="13">
+          <text x="112" y="80" fill="#8fd3ff">Tazuvi v0.1.0</text>
+          <text x="112" y="100" fill="#f2f4f1">Open source, security-first operating system</text>
+          <text x="112" y="134" fill="#f2f4f1">Hardware protections:</text>
+          <text x="128" y="154" fill="#f2f4f1">Never-execute data pages (NX)</text><text x="420" y="154" fill="#7ee2a8">on</text>
+          <text x="128" y="172" fill="#f2f4f1">Read-only memory enforced (WP)</text><text x="420" y="172" fill="#7ee2a8">on</text>
+          <text x="128" y="190" fill="#f2f4f1">Block kernel running user code</text><text x="420" y="190" fill="#7ee2a8">on</text>
+          <text x="128" y="208" fill="#f2f4f1">Block kernel reading user data</text><text x="420" y="208" fill="#7ee2a8">on</text>
+          <text x="128" y="226" fill="#f2f4f1">Hide CPU tables from apps</text><text x="420" y="226" fill="#7ee2a8">on</text>
+          <text x="112" y="260" fill="#f2f4f1">boot ok</text>
+        </g>
+        <path d="M30 302h500l-26 44H56Z" fill="url(#bb)"/>
+        <path d="M56 346h448l-6 10H62Z" fill="#14181e"/>
+        <rect x="230" y="318" width="100" height="18" rx="4" fill="#3c434e"/>
+        <rect x="470" y="312" width="22" height="8" rx="3" fill="#ff5a36"/>
+        <g font-family="Inter, sans-serif" font-size="13" fill="#a3acb8"><text x="280" y="22" text-anchor="middle">Webcam shutter</text><text x="481" y="396" text-anchor="middle">Mic switch</text><path d="M481 324v54" stroke="#3a4352"/></g>
+      </svg>
+      <div>
+        <span class="tag">Concept</span>
+        <h2>Tazuvi Book</h2>
+        <p class="lead">A 14-inch laptop for people who carry other people's secrets. It's the first device Tazuvi will run on, because the OS already boots on the same kind of PC.</p>
+        <div class="specs" id="bk-specs"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="station">
+    <div class="wrap dev">
+      <svg class="render" viewBox="0 0 560 420" role="img" aria-label="Tazuvi Station, a small desk computer with a tamper-evident seal and lockable ports, beside a monitor">
+        <defs><linearGradient id="st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a525e"/><stop offset="1" stop-color="#1c2129"/></linearGradient></defs>
+        <ellipse cx="280" cy="370" rx="250" ry="14" fill="#000" opacity=".55"/>
+        <rect x="60" y="40" width="300" height="190" rx="12" fill="#1c2129"/>
+        <rect x="70" y="50" width="280" height="170" rx="6" fill="#0e1219"/>
+        <g font-family="Inter, sans-serif" font-size="13"><text x="88" y="80" fill="#f2f4f1" font-weight="600">Front desk</text><text x="88" y="102" fill="#a3acb8">Patient check-in</text><rect x="88" y="118" width="200" height="12" rx="6" fill="#151b25"/><rect x="88" y="118" width="120" height="12" rx="6" fill="#3b6a9a"/><rect x="88" y="142" width="160" height="12" rx="6" fill="#151b25"/><text x="88" y="192" fill="#7ee2a8">Vault locked · Air-gap off</text></g>
+        <path d="M190 230h40l10 70h-60Z" fill="#2a3038"/><rect x="150" y="300" width="120" height="12" rx="5" fill="#3c434e"/>
+        <rect x="380" y="150" width="130" height="200" rx="14" fill="url(#st)"/>
+        <rect x="392" y="166" width="106" height="6" rx="3" fill="#14181e"/>
+        <circle cx="445" cy="208" r="10" fill="#151b25" stroke="#ff9a6b" stroke-width="2"/>
+        <rect x="402" y="300" width="18" height="10" rx="2" fill="#14181e"/><rect x="426" y="300" width="18" height="10" rx="2" fill="#14181e"/><rect x="450" y="300" width="18" height="10" rx="2" fill="#14181e"/>
+        <rect x="398" y="294" width="96" height="22" rx="4" fill="none" stroke="#ff5a36" stroke-width="2"/>
+        <path d="M380 260h130" stroke="#ff5a36" stroke-width="3" stroke-dasharray="6 5"/>
+        <g font-family="Inter, sans-serif" font-size="13" fill="#a3acb8"><text x="445" y="138" text-anchor="middle">Tazuvi Station</text><text x="530" y="264" fill="#ff9a6b" text-anchor="end" dy="-8">seal</text><text x="445" y="342" text-anchor="middle">port lock</text></g>
+      </svg>
+      <div>
+        <span class="tag">Concept</span>
+        <h2>Tazuvi Station</h2>
+        <p class="lead">A small desk computer for front desks, tills and back offices. If anyone opens the case, the seal breaks, the Station notices, and it locks its vault until an admin checks it.</p>
+        <div class="specs" id="st-specs"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band cta">
+    <div class="wrap">
+      <h2>Be first in line.</h2>
+      <p class="lead">Early access members help choose the first hardware and get the first developer units.</p>
+      <div class="row"><a class="btn" href="business.html#contact">Join early access</a><a class="btn ghost" href="roadmap.html">When will it ship?</a></div>
+    </div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+  const spec = (id, rows) => document.getElementById(id).innerHTML = rows.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+  spec("ph-specs", [
+    ["Open hardware chip", "ARM or RISC-V, with boot firmware we can publish"],
+    ["Three kill switches", "Camera, microphone, radios"],
+    ["Secure key chip", "Keeps your encryption keys off the main chip"],
+    ["Battery you can replace", "Repair it, don't replace the phone"],
+  ]);
+  spec("bk-specs", [
+    ["14-inch display", "Matte, with a privacy filter option"],
+    ["Open firmware", "Published boot code, no hidden management engine"],
+    ["Webcam shutter and mic switch", "Physical, not software"],
+    ["Verified boot", "Refuses to start a tampered system"],
+  ]);
+  spec("st-specs", [
+    ["Tamper-evident case", "Opening it is detected and logged"],
+    ["Lockable ports", "USB can be disabled per port by policy"],
+    ["Fleet ready", "Managed from your own Tazuvi console"],
+    ["Quiet and small", "Fits under a counter or behind a monitor"],
+  ]);
+
+  const sws = [["cam", "Camera"], ["mic", "Microphone"], ["rad", "Radios"]];
+  const box = document.getElementById("ph-sw");
+  box.innerHTML = sws.map(([id, t]) => `<label class="sw" for="p-${id}"><span>${t}</span><input type="checkbox" id="p-${id}" checked></label>`).join("");
+  const draw = () => {
+    const on = sws.map(([id, t]) => [id, t, document.getElementById("p-" + id).checked]);
+    on.forEach(([id, , v]) => document.getElementById("ph-sw-" + id).setAttribute("fill", v ? "#3c434e" : "#ff5a36"));
+    document.getElementById("ph-cards").innerHTML = on.map(([, t, v], i) =>
+      `<rect x="126" y="${282 + i * 62}" width="208" height="52" rx="14" fill="#151b25"/><circle cx="148" cy="${308 + i * 62}" r="7" fill="${v ? "#7ee2a8" : "#ff5a36"}"/><text x="166" y="${313 + i * 62}" fill="#f2f4f1" font-size="15">${t} ${v ? "connected" : "cut off"}</text>`).join("");
+    const off = on.filter(o => !o[2]).map(o => o[1]);
+    document.getElementById("ph-state").innerHTML = off.length
+      ? `<b>${off.join(", ")}</b> physically disconnected. No app can reach ${off.length > 1 ? "them" : "it"}.`
+      : "Everything connected. Flip a switch to cut it off.";
+  };
+  box.addEventListener("change", draw);
+  document.getElementById("p-cam").checked = false;
+  draw();
+}
+</script>
+</body>
+</html>
