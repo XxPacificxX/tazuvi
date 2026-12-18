@@ -32,12 +32,12 @@
         <span class="tag live">Boots today</span>
         <h1>Build it, boot it, read every line</h1>
         <p class="lead">Tazuvi is free software. You can build the whole system from source and boot it in an emulator in a few minutes, on Linux or on Windows with WSL.</p>
-        <div class="row"><a class="btn" href="https://github.com/xxpacificxx/elara">Open the repository</a><a class="btn ghost" href="#build">How to build</a></div>
+        <div class="row"><a class="btn" href="https://github.com/XxPacificxX/tazuvi">Open the repository</a><a class="btn ghost" href="#build">How to build</a></div>
       </div>
       <div class="term" role="img" aria-label="Terminal showing make run building Tazuvi and the kernel reporting boot ok">
         <header><i></i><i></i><i></i></header>
-<pre><span class="d">$</span> git clone https://github.com/xxpacificxx/elara
-<span class="d">$</span> cd elara &amp;&amp; make run
+<pre><span class="d">$</span> git clone https://github.com/XxPacificxX/tazuvi
+<span class="d">$</span> cd tazuvi &amp;&amp; make run
 <span class="d">   Compiling kernel v0.1.0</span>
 <span class="d">    Finished release</span>
 <span class="d">   Writing build/os.iso</span>
@@ -91,7 +91,7 @@ boot ok</pre>
 {
   const codes = [
     ["On Ubuntu or Debian", "sudo apt install qemu-system-x86 xorriso ovmf build-essential git"],
-    ["Get the code", "git clone https://github.com/xxpacificxx/elara\ncd elara"],
+    ["Get the code", "git clone https://github.com/XxPacificxX/tazuvi\ncd tazuvi"],
     ["Boot it", "make run    # build a bootable ISO and start it in QEMU\nmake test   # boot it without a screen and check it works"],
   ];
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -115,7 +115,7 @@ boot ok</pre>
   ];
   document.getElementById("rules").innerHTML = rules.map(([h, p]) => `<div class="card"><h3>${h}</h3><p class="dim">${p}</p></div>`).join("");
 
-  const repo = "https://github.com/xxpacificxx/elara";
+  const repo = "https://github.com/XxPacificxX/tazuvi";
   const help = [
     ["Write kernel code", "Pick up a task from step 2 of the roadmap: interrupts, page tables or message passing.", repo + "/blob/main/docs/ROADMAP.md", "See the roadmap"],
     ["Break things", "Security researchers: try to escape the protections, then tell us privately.", "security.html#report", "Report an issue"],

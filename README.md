@@ -1,59 +1,98 @@
-# Tazuvi
+<img src="docs/readme/hero.jpg" width="100%" alt="Tazuvi. Open source, privacy first. Your devices should answer to you.">
 
-Tazuvi is an open source, security-first operating system for computers and,
-later, phones. It is written from scratch in Rust, for people and businesses
-who want devices they can trust.
+<p align="center">
+  <a href="https://xxpacificxx.github.io/tazuvi/"><b>Website</b></a> &nbsp;·&nbsp;
+  <a href="docs/ROADMAP.md"><b>Roadmap</b></a> &nbsp;·&nbsp;
+  <a href="#build-it-yourself"><b>Build it yourself</b></a> &nbsp;·&nbsp;
+  <a href="https://xxpacificxx.github.io/tazuvi/security.html#report"><b>Report a security issue</b></a>
+</p>
 
-**Our promise:** all the code is public, nothing is collected about you by
-default, and your data is never sold.
+<p align="center">
+  <a href="https://github.com/XxPacificxX/tazuvi/actions/workflows/ci.yml"><img src="https://github.com/XxPacificxX/tazuvi/actions/workflows/ci.yml/badge.svg" alt="Boot test status"></a>
+</p>
 
-## Status
+Tazuvi is an operating system, phone and computer for people and businesses
+who want privacy they can check. Every line of code is public. Your data is
+never sold.
 
-Steps 1 and 2 of the [roadmap](docs/ROADMAP.md) are done: the secure core
-works. The kernel boots on x86_64 PCs (legacy BIOS and UEFI) at a random
-address, switches on the CPU's hardware protections, and runs on its own
-strict page tables. It starts user programs in isolated memory, shares the
-CPU between them with a timer, lets them act only through capabilities that
-can be lent and taken back, and lets them talk only through kernel-checked
-messages. Self-tests prove each of these protections on every test boot.
+The operating system is real and boots today. The phone and computers are
+concepts in development.
 
-![Tazuvi running three programs, one of them hostile](docs/secure-core.png)
+<br>
 
-## How programs work
+<img src="docs/readme/os.jpg" width="100%" alt="Tazuvi OS, in development. The operating system that asks first.">
 
-Every program runs in its own address space and starts with a fixed set of
-**capabilities** in numbered slots: for example "may write to the log" in slot
-0 and "may send to the echo service" in slot 1. A program names a slot when it
-asks the kernel for something. An empty slot, or a capability without the
-needed right, is refused and written to the audit log.
+A tiny, memory-safe Rust kernel with every driver and app in its own sandbox.
+Apps reach only what you hand them.
+**[Explore Tazuvi OS](https://xxpacificxx.github.io/tazuvi/os.html)**
 
-A service can also **lend** a client a copy of one of its capabilities with
-a reply, and **revoke** it later. Lent copies also stop working when the
-program that lent them ends.
+<br>
 
-The demo at boot runs six programs:
+<img src="docs/readme/phone.jpg" width="100%" alt="Tazuvi Phone, concept. An off switch that means off.">
 
-| Program | Capabilities | What happens |
-| --- | --- | --- |
-| `spinner` | Log, CPU time limit | Never gives up the CPU; the timer shares the CPU anyway, then stops it at its limit |
-| `echo` | Log, receive on the echo endpoint | Answers every message in capitals |
-| `pinger` | Log, send to the echo endpoint | Gets its reply, then is refused when it tries things it wasn't given |
-| `intruder` | none | Every request is refused; reading kernel memory crashes only itself |
-| `keeper` | Log, receive on the keeper endpoint, a Log capability to lend | Lends a Log capability on request and takes it back when told |
-| `guest` | send to the keeper endpoint | Refused, borrows Log, writes, is refused again after the keeper revokes it |
+Three switches on the side physically cut the camera, the microphone and every
+radio. No software can turn them back on.
+**[See the phone](https://xxpacificxx.github.io/tazuvi/devices.html#phone)**
 
-System calls (`syscall` instruction, number in `rax`, arguments in `rdi`,
-`rsi`, `rdx`, `r10`, `r8`, `r9`, result in `rax`, negative on error):
+<br>
 
-| Number | Call | Needs |
-| --- | --- | --- |
-| 0 | `exit(code)` | nothing |
-| 1 | `log(slot, text, len)` | Log capability |
-| 2 | `call(slot, message, len, reply, reply_len, receive_slot)` | Endpoint with send right; `receive_slot` is an empty slot for a lent capability, or `-1` |
-| 3 | `recv(slot, buffer, len)` | Endpoint with receive right |
-| 4 | `reply(message, len, lend_slot)` | a message received with `recv`; `lend_slot` is a capability to lend, or `-1` |
-| 5 | `yield()` | nothing |
-| 6 | `revoke(slot)` | a capability in `slot`; takes back every copy lent from it |
+<img src="docs/readme/computers.jpg" width="100%" alt="Tazuvi Book and Station, concept. Computers that refuse tampered code.">
+
+A laptop and a desk computer with open firmware, a webcam shutter, a mic
+switch and a boot chain that checks itself.
+**[See the computers](https://xxpacificxx.github.io/tazuvi/devices.html#book)**
+
+<br>
+
+<img src="docs/readme/business.jpg" width="100%" alt="Tazuvi for business. One console. Every device. Nothing sent to us.">
+
+Clinics, law offices and shops run their whole fleet from a console they host
+themselves. The software is free. Support and hardware are what we sell.
+**[For business](https://xxpacificxx.github.io/tazuvi/business.html)**
+
+<br>
+
+<img src="docs/readme/boot.jpg" width="100%" alt="Live today. It already boots. The real Tazuvi kernel running six programs, one of them hostile.">
+
+Steps one and two of the [roadmap](docs/ROADMAP.md) are done. The real Tazuvi
+kernel boots on x86 PCs (legacy BIOS and UEFI) at a random address, turns on
+the processor's defences and runs on its own strict page tables. It starts
+programs in isolated memory, shares the CPU between them with a timer, and
+lets them act only through permissions that can be lent and taken back. Every
+change is booted automatically and must pass its self-tests before it is
+accepted. **[See the full boot screen](docs/secure-core.png)**
+
+<br>
+
+<img src="docs/readme/promise.jpg" width="100%" alt="Our promise. Zero bytes of your data sold. Ever.">
+
+Nothing is collected by default, every line of code is public, and we earn our
+living from service, never from you.
+**[Read the promise](https://xxpacificxx.github.io/tazuvi/security.html)**
+
+<br>
+
+## Build it yourself
+
+You need Linux (or WSL on Windows) with:
+
+- [rustup](https://rustup.rs) (the right Rust version installs itself from
+  `rust-toolchain.toml`; the kernel build also builds the user programs)
+- `qemu-system-x86_64`, `xorriso`, `make`, `git` and a C compiler
+- optional: `ovmf` to test UEFI boot
+
+On Ubuntu or Debian:
+
+```sh
+sudo apt install qemu-system-x86 xorriso ovmf build-essential git
+git clone https://github.com/XxPacificxX/tazuvi
+cd tazuvi
+make run    # build a bootable ISO and start it in QEMU
+make test   # boot without a screen and run the self-tests (BIOS and UEFI)
+```
+
+The bootable image is written to `build/os.iso`. You can also write it to a USB
+stick and boot a real PC from it.
 
 ## Design principles
 
@@ -67,43 +106,62 @@ System calls (`syscall` instruction, number in `rax`, arguments in `rdi`,
 - **Few dependencies.** Every outside library is code we have to trust, so we
   keep the list short and pin exact versions.
 
-## Build and run
+## How programs work
 
-You need Linux (or WSL on Windows) with:
+Every program runs in its own address space and starts with a fixed set of
+**capabilities** in numbered slots: for example "may write to the log" in slot
+0 and "may send to the echo service" in slot 1. A program names a slot when it
+asks the kernel for something. An empty slot, or a capability without the
+needed right, is refused and written to the audit log.
 
-- [rustup](https://rustup.rs) (the right Rust version installs itself from
-  `rust-toolchain.toml`; the kernel build also builds the user programs)
-- `qemu-system-x86_64`, `xorriso`, `make`, `git` and a C compiler
-- optional: `ovmf` to test UEFI boot
+A service can also **lend** a client a copy of one of its capabilities with
+a reply, and **revoke** it later. Lent copies also stop working when the
+program that lent them ends.
 
-On Ubuntu or Debian:
+<details>
+<summary><b>The six demo programs that run at boot</b></summary>
 
-```sh
-sudo apt install qemu-system-x86 xorriso ovmf build-essential git
-```
+| Program | Capabilities | What happens |
+| --- | --- | --- |
+| `spinner` | Log, CPU time limit | Never gives up the CPU; the timer shares the CPU anyway, then stops it at its limit |
+| `echo` | Log, receive on the echo endpoint | Answers every message in capitals |
+| `pinger` | Log, send to the echo endpoint | Gets its reply, then is refused when it tries things it wasn't given |
+| `intruder` | none | Every request is refused; reading kernel memory crashes only itself |
+| `keeper` | Log, receive on the keeper endpoint, a Log capability to lend | Lends a Log capability on request and takes it back when told |
+| `guest` | send to the keeper endpoint | Refused, borrows Log, writes, is refused again after the keeper revokes it |
 
-Then:
+</details>
 
-```sh
-make run    # build a bootable ISO and start it in QEMU
-make test   # boot without a screen and run the kernel self-tests (BIOS and UEFI)
-```
+<details>
+<summary><b>System calls</b></summary>
 
-The bootable image is written to `build/os.iso`. You can also write it to a USB
-stick and boot a real PC from it.
+`syscall` instruction, number in `rax`, arguments in `rdi`, `rsi`, `rdx`,
+`r10`, `r8`, `r9`, result in `rax`, negative on error.
 
-## Layout
+| Number | Call | Needs |
+| --- | --- | --- |
+| 0 | `exit(code)` | nothing |
+| 1 | `log(slot, text, len)` | Log capability |
+| 2 | `call(slot, message, len, reply, reply_len, receive_slot)` | Endpoint with send right; `receive_slot` is an empty slot for a lent capability, or `-1` |
+| 3 | `recv(slot, buffer, len)` | Endpoint with receive right |
+| 4 | `reply(message, len, lend_slot)` | a message received with `recv`; `lend_slot` is a capability to lend, or `-1` |
+| 5 | `yield()` | nothing |
+| 6 | `revoke(slot)` | a capability in `slot`; takes back every copy lent from it |
+
+</details>
+
+## What's in this repository
 
 | Path | What it is |
 | --- | --- |
-| `kernel/` | The kernel, in Rust |
+| `kernel/` | The kernel, in Rust (`kernel/linker.ld` lays out its W^X memory) |
 | `user/` | User programs and the small runtime they share |
-| `kernel/linker.ld` | Memory layout of the kernel, with W^X segments |
 | `boot/` | Boot menu configuration for the Limine bootloader |
-| `scripts/boot-test.sh` | Automated boot test used by `make test` and CI |
-| `docs/ROADMAP.md` | The plan, step by step |
+| `scripts/` | ISO builder, the automated boot test used by `make test` and CI, and the renderer for the README images |
+| `website/` | The public website, published to GitHub Pages |
+| `docs/ROADMAP.md` | The engineering plan, step by step |
 
 ## License
 
-Dual licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at
-your option.
+Tazuvi is free software, dual licensed under [MIT](LICENSE-MIT) or
+[Apache 2.0](LICENSE-APACHE), at your option.

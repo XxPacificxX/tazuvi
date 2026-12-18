@@ -8,7 +8,7 @@
     ["roadmap.html", "Roadmap"],
     ["developers.html", "Developers"],
   ];
-  const repo = "https://github.com/xxpacificxx/elara";
+  const repo = "https://github.com/XxPacificxX/tazuvi";
   const here = location.pathname.split("/").pop() || "index.html";
   const mark = (id) => `<svg viewBox="-50 -24 436 112" aria-hidden="true"><defs><radialGradient id="${id}" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="#f1f4f7"/><stop offset=".45" stop-color="#9aa4b1"/><stop offset="1" stop-color="#2a3038"/></radialGradient></defs><g transform="rotate(-2 166 44)"><path d="M-40 44A206 28 0 0 1 372 44" fill="none" stroke="#b8c4d0" stroke-width="2.5" opacity=".55"/></g><g fill="none" stroke="#e8eaed" stroke-width="8" stroke-linejoin="miter" stroke-miterlimit="10"><path d="M0 4H50M25 4V60"/><path d="M64 60 91 4 118 60"/><path d="M132 4H178L132 56H178"/><path d="M196 0V34A26 26 0 0 0 248 34V0"/><path d="M262 4 289 60 316 4"/><path d="M332 0V60"/></g><g transform="rotate(-2 166 44)"><path d="M-40 44A206 28 0 0 0 372 44" fill="none" stroke="#050608" stroke-width="9"/><path d="M-40 44A206 28 0 0 0 372 44" fill="none" stroke="#e8eaed" stroke-width="3"/><circle cx="372" cy="44" r="14" fill="#050608"/><circle cx="372" cy="44" r="11" fill="url(#${id})"/></g></svg>`;
 
