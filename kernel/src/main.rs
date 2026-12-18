@@ -225,7 +225,18 @@ fn setup_memory() -> (u64, u64) {
         space.map_range(hhdm + base, base, stop - base, flags, huge);
     }
 
-    // 3. Stacks with guard pages.
+    // 3. Stacks with guard pages, in a region the randomized direct map
+    //    must never reach.
+    let highest = memmap
+        .entries()
+        .iter()
+        .map(|e| e.base + e.length)
+        .max()
+        .unwrap_or(0);
+    assert!(
+        hhdm + highest <= KERNEL_STACK_GUARD,
+        "direct map overlaps the kernel stack region"
+    );
     let stack_top = paging::map_stack(&mut space, KERNEL_STACK_GUARD, KERNEL_STACK_PAGES);
     let fault_top = paging::map_stack(
         &mut space,
@@ -304,6 +315,14 @@ extern "C" fn kmain() -> ! {
 
     if let Some(info) = BOOTLOADER_INFO.response() {
         kprintln!("Booted by {} {}", info.name(), info.version());
+    }
+
+    if let (Some(kernel), Some(hhdm)) = (KERNEL_ADDRESS.response(), HHDM.response()) {
+        kprintln!(
+            "Kernel loaded at {:#x}, memory map at {:#x}",
+            kernel.virtual_base,
+            hhdm.offset
+        );
     }
 
     let (stack_top, fault_top) = setup_memory();

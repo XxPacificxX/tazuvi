@@ -33,6 +33,7 @@ run_case() {
     fi
 }
 
+rm -f build/serial-*-*.log
 for case in "${CASES[@]}"; do
     IFS='|' read -r name cmdline expect <<< "$case"
     iso="build/test-$name.iso"
@@ -44,4 +45,13 @@ for case in "${CASES[@]}"; do
         echo "SKIP: $name (uefi): no OVMF firmware at $OVMF"
     fi
 done
+# KASLR: every boot should load the kernel somewhere else.
+distinct=$(grep -ho "Kernel loaded at 0x[0-9a-f]*" build/serial-*-*.log | sort -u | wc -l)
+runs=$(ls build/serial-*-*.log | wc -l)
+if [ "$runs" -gt 1 ] && [ "$distinct" -lt 2 ]; then
+    echo "FAIL: kaslr: the kernel loaded at the same address in all $runs boots"
+    failed=1
+else
+    echo "PASS: kaslr: $distinct different kernel addresses in $runs boots"
+fi
 exit $failed

@@ -213,7 +213,7 @@ pub fn spawn(
         ended: 0,
     });
     let limit = if tick_limit.is_some() {
-        ", with a CPU time limit"
+        " (time limited)"
     } else {
         ""
     };

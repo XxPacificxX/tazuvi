@@ -10,7 +10,7 @@ Each step ends with something that boots and works.
 - W^X kernel memory layout
 - Automated boot test in QEMU, run by CI on every change
 
-## Step 2: Build the secure core (in progress)
+## Step 2: Build the secure core ✅
 
 - [x] Exceptions are caught and reported clearly, with a separate emergency
       stack for double faults
@@ -27,9 +27,18 @@ Each step ends with something that boots and works.
 - [x] Synchronous message passing (call, receive, reply) between programs,
       copied by the kernel so no program sees another's memory
 - [x] A crashing or hostile program is stopped without affecting the rest
-- [ ] Timer interrupts and preemptive scheduling, so one program can't hog the CPU
-- [ ] Address space layout randomization (KASLR)
-- [ ] Programs can be granted, passed and revoked capabilities at run time
+- [x] Timer interrupts and preemptive scheduling, so one program can't hog
+      the CPU, plus optional CPU time limits per program
+- [x] Kernel address space layout randomization (KASLR): the kernel loads at
+      a new random address on every boot
+- [x] Services can lend capabilities to clients at run time and take them
+      back; lent copies also die with the program that lent them
+
+Follow-ups found along the way:
+
+- [ ] Randomize the base of the direct map of physical memory too
+- [ ] Calibrate the timer against a known clock (it currently assumes QEMU's
+      bus speed, so ticks are longer on real hardware)
 
 ## Step 3: Make it usable
 

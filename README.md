@@ -9,12 +9,13 @@ default, and your data is never sold.
 
 ## Status
 
-Step 1 of the [roadmap](docs/ROADMAP.md) is done and most of step 2 is done.
-The kernel boots on x86_64 PCs (legacy BIOS and UEFI), switches on the CPU's
-hardware protections, and runs on its own strict page tables. It starts user
-programs in isolated memory, lets them act only through capabilities, and
-lets them talk only through kernel-checked messages. Self-tests prove each of
-these protections on every test boot.
+Steps 1 and 2 of the [roadmap](docs/ROADMAP.md) are done: the secure core
+works. The kernel boots on x86_64 PCs (legacy BIOS and UEFI) at a random
+address, switches on the CPU's hardware protections, and runs on its own
+strict page tables. It starts user programs in isolated memory, shares the
+CPU between them with a timer, lets them act only through capabilities that
+can be lent and taken back, and lets them talk only through kernel-checked
+messages. Self-tests prove each of these protections on every test boot.
 
 ![Tazuvi running three programs, one of them hostile](docs/secure-core.png)
 
@@ -26,25 +27,33 @@ Every program runs in its own address space and starts with a fixed set of
 asks the kernel for something. An empty slot, or a capability without the
 needed right, is refused and written to the audit log.
 
-The demo at boot runs three programs:
+A service can also **lend** a client a copy of one of its capabilities with
+a reply, and **revoke** it later. Lent copies also stop working when the
+program that lent them ends.
+
+The demo at boot runs six programs:
 
 | Program | Capabilities | What happens |
 | --- | --- | --- |
+| `spinner` | Log, CPU time limit | Never gives up the CPU; the timer shares the CPU anyway, then stops it at its limit |
 | `echo` | Log, receive on the echo endpoint | Answers every message in capitals |
 | `pinger` | Log, send to the echo endpoint | Gets its reply, then is refused when it tries things it wasn't given |
 | `intruder` | none | Every request is refused; reading kernel memory crashes only itself |
+| `keeper` | Log, receive on the keeper endpoint, a Log capability to lend | Lends a Log capability on request and takes it back when told |
+| `guest` | send to the keeper endpoint | Refused, borrows Log, writes, is refused again after the keeper revokes it |
 
 System calls (`syscall` instruction, number in `rax`, arguments in `rdi`,
-`rsi`, `rdx`, `r10`, `r8`, result in `rax`, negative on error):
+`rsi`, `rdx`, `r10`, `r8`, `r9`, result in `rax`, negative on error):
 
 | Number | Call | Needs |
 | --- | --- | --- |
 | 0 | `exit(code)` | nothing |
 | 1 | `log(slot, text, len)` | Log capability |
-| 2 | `call(slot, message, len, reply, reply_len)` | Endpoint with send right |
+| 2 | `call(slot, message, len, reply, reply_len, receive_slot)` | Endpoint with send right; `receive_slot` is an empty slot for a lent capability, or `-1` |
 | 3 | `recv(slot, buffer, len)` | Endpoint with receive right |
-| 4 | `reply(message, len)` | a message received with `recv` |
+| 4 | `reply(message, len, lend_slot)` | a message received with `recv`; `lend_slot` is a capability to lend, or `-1` |
 | 5 | `yield()` | nothing |
+| 6 | `revoke(slot)` | a capability in `slot`; takes back every copy lent from it |
 
 ## Design principles
 

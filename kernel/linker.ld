@@ -11,11 +11,14 @@ PHDRS
     text            PT_LOAD FLAGS(5);  /* read + execute */
     rodata          PT_LOAD FLAGS(4);  /* read only */
     data            PT_LOAD FLAGS(6);  /* read + write */
+    dynamic         PT_DYNAMIC FLAGS(6);
 }
 
 SECTIONS
 {
-    /* The kernel lives in the top 2 GiB of the address space. */
+    /* The kernel lives in the top 2 GiB of the address space. This is only
+     * the link address: the bootloader slides the whole image to a random
+     * place at every boot, applying the relocations below. */
     . = 0xffffffff80000000;
 
     __kernel_start = .;
@@ -34,11 +37,18 @@ SECTIONS
 
     __rodata_start = .;
     .rodata : { *(.rodata .rodata.*) } :rodata
+    .dynsym : { *(.dynsym) } :rodata
+    .dynstr : { *(.dynstr) } :rodata
+    .gnu.hash : { *(.gnu.hash) } :rodata
+    .hash : { *(.hash) } :rodata
+    .rela.dyn : { *(.rela.dyn .rela.*) } :rodata
     . = ALIGN(CONSTANT(MAXPAGESIZE));
     __rodata_end = .;
 
     __data_start = .;
     .data : { *(.data .data.*) } :data
+    .dynamic : { *(.dynamic) } :data :dynamic
+    .got : { *(.got .got.*) } :data
     .bss : { *(.bss .bss.*) *(COMMON) } :data
     . = ALIGN(CONSTANT(MAXPAGESIZE));
     __kernel_end = .;

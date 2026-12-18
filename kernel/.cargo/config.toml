@@ -2,5 +2,7 @@
 target = "x86_64-unknown-none"
 
 [target.x86_64-unknown-none]
-# Static, higher-half kernel. The linker script is passed by build.rs.
-rustflags = ["-C", "relocation-model=static"]
+# Position-independent, higher-half kernel, so the bootloader can load it at
+# a random address on every boot (KASLR). The linker script is passed by
+# build.rs.
+rustflags = ["-C", "relocation-model=pic"]
