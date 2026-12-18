@@ -1,15 +1,20 @@
 //! Processes, capabilities and message passing.
 //!
 //! Every program runs in its own address space and can only act through
-//! capabilities: unforgeable permissions the kernel handed it at start-up,
-//! kept in numbered slots that only the kernel can change. A program names a
-//! slot when it asks for something; an empty slot, or a capability without
-//! the right permission, is refused and written to the audit log.
+//! capabilities: unforgeable permissions kept in numbered slots that only the
+//! kernel can change. A program names a slot when it asks for something; an
+//! empty slot, or a capability without the right permission, is refused and
+//! written to the audit log.
 //!
 //! Programs talk only by synchronous messages through endpoints: a client
 //! `call`s an endpoint and waits, a service `recv`s on it, then `reply`s.
 //! The kernel copies each message between the two address spaces, so no
-//! program ever sees another's memory.
+//! program ever sees another's memory. A reply can also lend the client a
+//! copy of one of the service's capabilities, which the service can later
+//! take back with `revoke`.
+//!
+//! A timer interrupt lets the kernel take the CPU back from any program, and
+//! a program can be given a CPU time limit.
 
 use core::sync::atomic::{AtomicU64, Ordering};
 
@@ -23,6 +28,8 @@ use crate::{console, kprintln};
 pub const MAX_PROCESSES: usize = 8;
 pub const SLOTS: usize = 16;
 const MAX_MESSAGE: usize = 256;
+/// "No capability" when a slot argument is optional.
+const NO_SLOT: u64 = u64::MAX;
 
 const USER_STACK_TOP: u64 = 0x0000_7FFF_FFFF_0000;
 const USER_STACK_PAGES: u64 = 16; // 64 KiB
@@ -34,6 +41,7 @@ const SYS_CALL: u64 = 2;
 const SYS_RECV: u64 = 3;
 const SYS_REPLY: u64 = 4;
 const SYS_YIELD: u64 = 5;
+const SYS_REVOKE: u64 = 6;
 
 // Errors returned to programs.
 const NO_CAPABILITY: i64 = -1;
@@ -47,12 +55,32 @@ const UNKNOWN_CALL: i64 = -7;
 pub const SEND: u8 = 1;
 pub const RECEIVE: u8 = 2;
 
+/// User flags a program may keep; the kernel always sets bit 1 and IF.
+const USER_FLAGS: u64 = 0xCD5;
+const FLAGS_ALWAYS: u64 = 0x202;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Capability {
     /// May write to the system log.
     Log,
     /// May use message endpoint `id` with the given rights.
     Endpoint { id: u8, rights: u8 },
+}
+
+impl Capability {
+    fn describe(self) -> &'static str {
+        match self {
+            Capability::Log => "a Log capability",
+            Capability::Endpoint { .. } => "an endpoint capability",
+        }
+    }
+}
+
+/// A capability in a slot, and where it was copied from (if it was lent).
+#[derive(Clone, Copy)]
+struct Slot {
+    cap: Capability,
+    origin: Option<(usize, usize)>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -67,17 +95,26 @@ pub enum State {
     /// Waiting in `call` for a service to pick up its message.
     Calling {
         endpoint: u8,
-        reply: u64,
-        capacity: u64,
+        reply: Reply,
     },
     /// Message delivered; waiting for the service's reply.
     AwaitingReply {
         server: usize,
-        reply: u64,
-        capacity: u64,
+        reply: Reply,
     },
     Exited(i64),
+    /// Stopped after a crash.
     Killed,
+    /// Stopped after using up its CPU time limit.
+    TimedOut,
+}
+
+/// Where a caller wants its reply (and any lent capability) to go.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Reply {
+    buffer: u64,
+    capacity: u64,
+    cap_slot: u64,
 }
 
 pub struct Process {
@@ -85,25 +122,42 @@ pub struct Process {
     space: Option<AddressSpace>,
     context: TrapFrame,
     pub state: State,
-    caps: [Option<Capability>; SLOTS],
+    caps: [Option<Slot>; SLOTS],
     /// The client this process must answer next (set by `recv`).
     reply_to: Option<usize>,
     message: [u8; MAX_MESSAGE],
     message_len: usize,
+    /// Timer ticks this program has used, and its limit (if any).
+    ticks: u64,
+    tick_limit: Option<u64>,
+    /// Order in which programs ended (0 = still running).
+    ended: u64,
+}
+
+/// How a program ended, for the boot tests.
+#[derive(Clone, Copy)]
+pub struct Outcome {
+    pub name: &'static str,
+    pub state: State,
+    pub ended: u64,
 }
 
 struct Table {
     procs: [Option<Process>; MAX_PROCESSES],
     current: usize,
+    ended: u64,
 }
 
 static TABLE: SpinLock<Table> = SpinLock::new(Table {
     procs: [const { None }; MAX_PROCESSES],
     current: 0,
+    ended: 0,
 });
 
 /// Requests that were refused, for the audit log and the self-tests.
 pub static DENIALS: AtomicU64 = AtomicU64::new(0);
+/// Times the timer took the CPU from one program and gave it to another.
+pub static PREEMPTIONS: AtomicU64 = AtomicU64::new(0);
 
 fn audit(name: &str, what: &str) {
     DENIALS.fetch_add(1, Ordering::Relaxed);
@@ -117,6 +171,7 @@ pub fn spawn(
     name: &'static str,
     image: &[u8],
     grants: &[(usize, Capability)],
+    tick_limit: Option<u64>,
     kernel: &AddressSpace,
 ) -> Result<usize, &'static str> {
     let mut space = AddressSpace::new_user(kernel).ok_or("out of memory")?;
@@ -128,12 +183,12 @@ pub fn spawn(
     }
     let mut caps = [None; SLOTS];
     for &(slot, cap) in grants {
-        caps[slot] = Some(cap);
+        caps[slot] = Some(Slot { cap, origin: None });
     }
     let context = TrapFrame {
         rip: entry,
         cs: USER_CODE as u64,
-        rflags: 0x2, // interrupts stay off until the timer driver lands
+        rflags: FLAGS_ALWAYS,
         rsp: USER_STACK_TOP,
         ss: USER_DATA as u64,
         ..TrapFrame::default()
@@ -153,9 +208,17 @@ pub fn spawn(
         reply_to: None,
         message: [0; MAX_MESSAGE],
         message_len: 0,
+        ticks: 0,
+        tick_limit,
+        ended: 0,
     });
+    let limit = if tick_limit.is_some() {
+        ", with a CPU time limit"
+    } else {
+        ""
+    };
     kprintln!(
-        "[kernel] started {name} (process {pid}) with {} capabilities",
+        "[kernel] started {name} (process {pid}) with {} capabilities{limit}",
         grants.len()
     );
     Ok(pid)
@@ -176,7 +239,9 @@ pub fn start() -> ! {
 pub fn syscall(frame: &mut TrapFrame) {
     let mut t = TABLE.lock();
     let cur = t.current;
-    let (a, b, c, d, e) = (frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8);
+    let (a, b, c, d, e, f) = (
+        frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8, frame.r9,
+    );
     match frame.rax {
         SYS_EXIT => {
             let name = t.proc(cur).name;
@@ -185,18 +250,48 @@ pub fn syscall(frame: &mut TrapFrame) {
             t.schedule(frame, false);
         }
         SYS_LOG => frame.rax = t.sys_log(cur, a, b, c) as u64,
-        SYS_CALL => t.sys_call(frame, cur, a, b, c, d, e),
+        SYS_CALL => {
+            let reply = Reply {
+                buffer: d,
+                capacity: e,
+                cap_slot: f,
+            };
+            t.sys_call(frame, cur, a, b, c, reply);
+        }
         SYS_RECV => t.sys_recv(frame, cur, a, b, c),
-        SYS_REPLY => frame.rax = t.sys_reply(cur, a, b) as u64,
+        SYS_REPLY => frame.rax = t.sys_reply(cur, a, b, c) as u64,
         SYS_YIELD => {
             frame.rax = 0;
             t.schedule(frame, true);
         }
+        SYS_REVOKE => frame.rax = t.sys_revoke(cur, a) as u64,
         _ => {
             let name = t.proc(cur).name;
             audit(name, "made an unknown system call");
             frame.rax = UNKNOWN_CALL as u64;
         }
+    }
+}
+
+/// The timer fired while a program was running: charge it one tick, stop
+/// it if it went over its limit, and let the next program run.
+pub fn timer_tick(frame: &mut TrapFrame) {
+    let mut t = TABLE.lock();
+    let cur = t.current;
+    let p = t.proc(cur);
+    p.ticks += 1;
+    if p.tick_limit.is_some_and(|limit| p.ticks > limit) {
+        let name = p.name;
+        crate::set_color(console::WARN);
+        kprintln!("[kernel] {name} used up its CPU time limit and was stopped");
+        crate::set_color(console::TEXT);
+        t.end(cur, State::TimedOut);
+        t.schedule(frame, false);
+        return;
+    }
+    t.schedule(frame, true);
+    if t.current != cur {
+        PREEMPTIONS.fetch_add(1, Ordering::Relaxed);
     }
 }
 
@@ -226,6 +321,15 @@ impl Table {
         self.procs[pid].as_mut().expect("no such process")
     }
 
+    fn cap(&mut self, pid: usize, slot: u64) -> Option<Capability> {
+        self.proc(pid)
+            .caps
+            .get(slot as usize)
+            .copied()
+            .flatten()
+            .map(|s| s.cap)
+    }
+
     /// Saves the current program (if `save`), then loads the next ready one
     /// into `frame`. When nothing is ready, user programs are done.
     fn schedule(&mut self, frame: &mut TrapFrame, save: bool) {
@@ -243,7 +347,7 @@ impl Table {
             }
             *frame = p.context.clone();
             // Never let a saved frame carry privileged flags or segments.
-            frame.rflags = (frame.rflags & 0xCD5) | 0x2;
+            frame.rflags = (frame.rflags & USER_FLAGS) | FLAGS_ALWAYS;
             frame.cs = USER_CODE as u64;
             frame.ss = USER_DATA as u64;
             // SAFETY: a process's tables map the shared kernel half.
@@ -258,18 +362,28 @@ impl Table {
             .filter(|p| matches!(p.state, State::Receiving { .. }))
             .count();
         kprintln!("[kernel] All programs are done. {idle} service(s) idle, waiting for requests.");
-        let mut summary: [(&'static str, Option<State>); MAX_PROCESSES] =
-            [("", None); MAX_PROCESSES];
-        for (slot, p) in summary.iter_mut().zip(self.procs.iter()) {
-            *slot = p.as_ref().map_or(("", None), |p| (p.name, Some(p.state)));
+        let mut outcomes = [None; MAX_PROCESSES];
+        for (slot, p) in outcomes.iter_mut().zip(self.procs.iter()) {
+            *slot = p.as_ref().map(|p| Outcome {
+                name: p.name,
+                state: p.state,
+                ended: p.ended,
+            });
         }
-        crate::after_programs(&summary);
+        crate::after_programs(&outcomes);
     }
 
     /// Ends a process, frees its memory and wakes anyone waiting on it.
     fn end(&mut self, pid: usize, state: State) {
+        // Anything this program lent out stops working when it ends.
+        for slot in 0..SLOTS {
+            self.revoke_lent(pid, slot);
+        }
+        self.ended += 1;
+        let order = self.ended;
         let p = self.proc(pid);
         p.state = state;
+        p.ended = order;
         p.caps = [None; SLOTS];
         if let Some(space) = p.space.take() {
             // Switch to the kernel's own tables before freeing these.
@@ -286,9 +400,33 @@ impl Table {
         }
     }
 
+    /// Removes every capability copied (directly or indirectly) from
+    /// `(pid, slot)`. Returns how many were removed.
+    fn revoke_lent(&mut self, pid: usize, slot: usize) -> u64 {
+        let mut pending = [(0usize, 0usize); MAX_PROCESSES * SLOTS];
+        let mut len = 1;
+        pending[0] = (pid, slot);
+        let mut removed = 0;
+        while len > 0 {
+            len -= 1;
+            let origin = pending[len];
+            for (holder, p) in self.procs.iter_mut().enumerate() {
+                let Some(p) = p else { continue };
+                for (s, entry) in p.caps.iter_mut().enumerate() {
+                    if entry.is_some_and(|e| e.origin == Some(origin)) {
+                        *entry = None;
+                        removed += 1;
+                        pending[len] = (holder, s);
+                        len += 1;
+                    }
+                }
+            }
+        }
+        removed
+    }
+
     /// Looks up an endpoint capability, auditing refusals.
     fn endpoint(&mut self, pid: usize, slot: u64, right: u8) -> Result<u8, i64> {
-        let p = self.proc(pid);
         let (no_cap, no_right) = if right == SEND {
             (
                 "call refused: it holds no endpoint capability in that slot",
@@ -300,24 +438,24 @@ impl Table {
                 "listen refused: its capability allows sending, not listening",
             )
         };
-        match p.caps.get(slot as usize).copied().flatten() {
+        let name = self.proc(pid).name;
+        match self.cap(pid, slot) {
             Some(Capability::Endpoint { id, rights }) if rights & right != 0 => Ok(id),
             Some(Capability::Endpoint { .. }) => {
-                audit(p.name, no_right);
+                audit(name, no_right);
                 Err(NOT_PERMITTED)
             }
             _ => {
-                audit(p.name, no_cap);
+                audit(name, no_cap);
                 Err(NO_CAPABILITY)
             }
         }
     }
 
     fn sys_log(&mut self, pid: usize, slot: u64, ptr: u64, len: u64) -> i64 {
-        let p = self.proc(pid);
-        if p.caps.get(slot as usize).copied().flatten() != Some(Capability::Log) {
+        if self.cap(pid, slot) != Some(Capability::Log) {
             audit(
-                p.name,
+                self.proc(pid).name,
                 "log refused: it holds no Log capability in that slot",
             );
             return NO_CAPABILITY;
@@ -325,6 +463,7 @@ impl Table {
         if len as usize > MAX_MESSAGE {
             return TOO_LONG;
         }
+        let p = self.proc(pid);
         let mut buffer = [0u8; MAX_MESSAGE];
         let text = &mut buffer[..len as usize];
         if copy_from_user(p.space.as_ref().unwrap(), ptr, text).is_err() {
@@ -339,7 +478,6 @@ impl Table {
         0
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn sys_call(
         &mut self,
         frame: &mut TrapFrame,
@@ -347,8 +485,7 @@ impl Table {
         slot: u64,
         ptr: u64,
         len: u64,
-        reply: u64,
-        cap: u64,
+        reply: Reply,
     ) {
         let endpoint = match self.endpoint(cur, slot, SEND) {
             Ok(id) => id,
@@ -384,7 +521,7 @@ impl Table {
             else {
                 unreachable!()
             };
-            let n = (len).min(capacity) as usize;
+            let n = len.min(capacity) as usize;
             let delivered = copy_to_user(s.space.as_ref().unwrap(), buffer, &message[..n]).is_ok();
             s.context.rax = if delivered {
                 n as u64
@@ -393,17 +530,9 @@ impl Table {
             };
             s.state = State::Ready;
             s.reply_to = delivered.then_some(cur);
-            self.proc(cur).state = State::AwaitingReply {
-                server,
-                reply,
-                capacity: cap,
-            };
+            self.proc(cur).state = State::AwaitingReply { server, reply };
         } else {
-            self.proc(cur).state = State::Calling {
-                endpoint,
-                reply,
-                capacity: cap,
-            };
+            self.proc(cur).state = State::Calling { endpoint, reply };
         }
         self.schedule(frame, true);
     }
@@ -431,22 +560,13 @@ impl Table {
         });
         if let Some(client) = caller {
             let c = self.proc(client);
-            let State::Calling {
-                reply,
-                capacity: reply_cap,
-                ..
-            } = c.state
-            else {
+            let State::Calling { reply, .. } = c.state else {
                 unreachable!()
             };
             let mut message = [0u8; MAX_MESSAGE];
             let n = c.message_len.min(capacity as usize);
             message[..n].copy_from_slice(&c.message[..n]);
-            c.state = State::AwaitingReply {
-                server: cur,
-                reply,
-                capacity: reply_cap,
-            };
+            c.state = State::AwaitingReply { server: cur, reply };
             let s = self.proc(cur);
             if copy_to_user(s.space.as_ref().unwrap(), buffer, &message[..n]).is_err() {
                 frame.rax = BAD_ADDRESS as u64;
@@ -464,8 +584,8 @@ impl Table {
         }
     }
 
-    fn sys_reply(&mut self, cur: usize, ptr: u64, len: u64) -> i64 {
-        let Some(client) = self.proc(cur).reply_to.take() else {
+    fn sys_reply(&mut self, cur: usize, ptr: u64, len: u64, lend: u64) -> i64 {
+        let Some(client) = self.proc(cur).reply_to else {
             return NOT_IN_CALL;
         };
         if len as usize > MAX_MESSAGE {
@@ -476,25 +596,77 @@ impl Table {
         if copy_from_user(s.space.as_ref().unwrap(), ptr, &mut message[..len as usize]).is_err() {
             return BAD_ADDRESS;
         }
-        let Some(c) = self.procs[client].as_mut() else {
-            return PEER_DIED;
-        };
-        let State::AwaitingReply {
-            server,
-            reply,
-            capacity,
-        } = c.state
+        let Some(State::AwaitingReply { server, reply }) =
+            self.procs[client].as_ref().map(|c| c.state)
         else {
+            self.proc(cur).reply_to = None;
             return PEER_DIED;
         };
         if server != cur {
+            self.proc(cur).reply_to = None;
             return NOT_IN_CALL;
         }
-        let n = (len.min(capacity)) as usize;
-        let ok = copy_to_user(c.space.as_ref().unwrap(), reply, &message[..n]).is_ok();
+
+        // Lending a capability: the server must hold it, and the client must
+        // have asked for one in an empty slot.
+        let mut lent = None;
+        if lend != NO_SLOT {
+            let server_name = self.proc(cur).name;
+            let Some(cap) = self.cap(cur, lend) else {
+                audit(
+                    server_name,
+                    "lend refused: it holds no capability in that slot",
+                );
+                return NO_CAPABILITY;
+            };
+            let target = reply.cap_slot;
+            let free =
+                (target as usize) < SLOTS && self.proc(client).caps[target as usize].is_none();
+            if !free {
+                audit(
+                    server_name,
+                    "lend refused: the client did not offer an empty slot",
+                );
+                return NOT_PERMITTED;
+            }
+            lent = Some((cap, target as usize));
+        }
+
+        self.proc(cur).reply_to = None;
+        let server_name = self.proc(cur).name;
+        let c = self.proc(client);
+        let n = len.min(reply.capacity) as usize;
+        let ok = copy_to_user(c.space.as_ref().unwrap(), reply.buffer, &message[..n]).is_ok();
         c.context.rax = if ok { n as u64 } else { BAD_ADDRESS as u64 };
         c.state = State::Ready;
+        if let Some((cap, slot)) = lent {
+            c.caps[slot] = Some(Slot {
+                cap,
+                origin: Some((cur, lend as usize)),
+            });
+            kprintln!(
+                "[kernel] {server_name} lent {} to {} (slot {slot})",
+                cap.describe(),
+                c.name
+            );
+        }
         0
+    }
+
+    fn sys_revoke(&mut self, cur: usize, slot: u64) -> i64 {
+        if self.cap(cur, slot).is_none() {
+            audit(
+                self.proc(cur).name,
+                "revoke refused: it holds no capability in that slot",
+            );
+            return NO_CAPABILITY;
+        }
+        let removed = self.revoke_lent(cur, slot as usize);
+        kprintln!(
+            "[kernel] {} took back {removed} lent capability(s)",
+            self.proc(cur).name
+        );
+        removed as i64
     }
 }
 

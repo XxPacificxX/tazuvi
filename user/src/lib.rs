@@ -13,12 +13,19 @@ const SYS_LOG: u64 = 1;
 const SYS_CALL: u64 = 2;
 const SYS_RECV: u64 = 3;
 const SYS_REPLY: u64 = 4;
+const SYS_REVOKE: u64 = 6;
+/// "No slot" for calls where passing a capability is optional.
+const NO_SLOT: u64 = u64::MAX;
 
 /// Errors the kernel can return (as negative numbers).
 pub const NO_CAPABILITY: i64 = -1;
 pub const NOT_PERMITTED: i64 = -2;
 
 fn syscall(n: u64, a: u64, b: u64, c: u64, d: u64, e: u64) -> i64 {
+    syscall6(n, a, b, c, d, e, 0)
+}
+
+fn syscall6(n: u64, a: u64, b: u64, c: u64, d: u64, e: u64, f: u64) -> i64 {
     let ret: i64;
     // SAFETY: the `syscall` instruction enters the kernel, which validates
     // every argument. It clobbers rcx and r11.
@@ -31,6 +38,7 @@ fn syscall(n: u64, a: u64, b: u64, c: u64, d: u64, e: u64) -> i64 {
             in("rdx") c,
             in("r10") d,
             in("r8") e,
+            in("r9") f,
             lateout("rcx") _,
             lateout("r11") _,
             options(nostack),
@@ -53,13 +61,20 @@ pub fn log(slot: u64, text: &str) -> i64 {
 /// Sends `message` to the service behind the endpoint in `slot` and waits
 /// for its answer. Returns the reply length, or a negative error.
 pub fn call(slot: u64, message: &[u8], reply: &mut [u8]) -> i64 {
-    syscall(
+    call_with_slot(slot, message, reply, NO_SLOT)
+}
+
+/// Like [`call`], and if the service lends a capability with its reply, the
+/// kernel puts it in `receive_slot` (which must be empty).
+pub fn call_with_slot(slot: u64, message: &[u8], reply: &mut [u8], receive_slot: u64) -> i64 {
+    syscall6(
         SYS_CALL,
         slot,
         message.as_ptr() as u64,
         message.len() as u64,
         reply.as_mut_ptr() as u64,
         reply.len() as u64,
+        receive_slot,
     )
 }
 
@@ -77,14 +92,25 @@ pub fn recv(slot: u64, buffer: &mut [u8]) -> i64 {
 
 /// Answers the last message received.
 pub fn reply(message: &[u8]) -> i64 {
+    reply_lending(message, NO_SLOT)
+}
+
+/// Answers the last message and lends the caller a copy of the capability
+/// in `lend_slot`. The copy can be taken back later with [`revoke`].
+pub fn reply_lending(message: &[u8], lend_slot: u64) -> i64 {
     syscall(
         SYS_REPLY,
         message.as_ptr() as u64,
         message.len() as u64,
-        0,
+        lend_slot,
         0,
         0,
     )
+}
+
+/// Takes back every copy lent out from the capability in `slot`.
+pub fn revoke(slot: u64) -> i64 {
+    syscall(SYS_REVOKE, slot, 0, 0, 0, 0)
 }
 
 #[panic_handler]

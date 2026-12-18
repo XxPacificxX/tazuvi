@@ -8,6 +8,7 @@
 #![no_main]
 #![deny(unsafe_op_in_unsafe_fn)]
 
+mod apic;
 mod console;
 mod cpu;
 mod elf;
@@ -150,6 +151,9 @@ static TEST_MODE: AtomicBool = AtomicBool::new(false);
 static ECHO: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/echo"));
 static PINGER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/pinger"));
 static INTRUDER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/intruder"));
+static SPINNER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/spinner"));
+static KEEPER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/keeper"));
+static GUEST: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/guest"));
 
 /// Temporary emergency stack used until our own page tables are live.
 static mut EARLY_FAULT_STACK: [u8; 16384] = [0; 16384];
@@ -229,6 +233,13 @@ fn setup_memory() -> (u64, u64) {
         DOUBLE_FAULT_STACK_PAGES,
     );
     let trap_top = paging::map_stack(&mut space, TRAP_STACK_GUARD, TRAP_STACK_PAGES);
+
+    // 4. The local APIC's registers (timer), uncached and never executable.
+    space.map_4k(
+        apic::MMIO_VIRT,
+        apic::mmio_phys(),
+        WRITABLE | NO_EXECUTE | paging::CACHE_DISABLE | WRITE_THROUGH,
+    );
     TRAP_STACK_TOP.store(trap_top, Ordering::Relaxed);
 
     // SAFETY: the new tables map the kernel image, all RAM the kernel uses
@@ -361,19 +372,39 @@ extern "C" fn kmain_on_kernel_stack() -> ! {
     start_programs();
 }
 
-/// The message endpoint the echo service listens on.
+/// Message endpoints for the demo services.
 const ECHO_ENDPOINT: u8 = 0;
+const KEEPER_ENDPOINT: u8 = 1;
+const ECHO_RX: process::Capability = process::Capability::Endpoint {
+    id: ECHO_ENDPOINT,
+    rights: process::RECEIVE,
+};
+const ECHO_TX: process::Capability = process::Capability::Endpoint {
+    id: ECHO_ENDPOINT,
+    rights: process::SEND,
+};
+const KEEPER_RX: process::Capability = process::Capability::Endpoint {
+    id: KEEPER_ENDPOINT,
+    rights: process::RECEIVE,
+};
+const KEEPER_TX: process::Capability = process::Capability::Endpoint {
+    id: KEEPER_ENDPOINT,
+    rights: process::SEND,
+};
+/// CPU time limit for the spinner demo, in timer ticks.
+const SPINNER_TICKS: u64 = 25;
 
 /// A program to start: name, ELF image, and the capabilities it gets.
 type Program = (
     &'static str,
     &'static [u8],
     &'static [(usize, process::Capability)],
+    Option<u64>,
 );
 
 /// Starts the first user programs, each with only the capabilities it needs.
 fn start_programs() -> ! {
-    use process::{Capability, RECEIVE, SEND};
+    use process::Capability;
     let trap_top = TRAP_STACK_TOP.load(Ordering::Relaxed);
     gdt::set_kernel_entry_stack(trap_top);
     syscall::init(trap_top);
@@ -382,59 +413,49 @@ fn start_programs() -> ! {
     {
         let space = KERNEL_SPACE.lock();
         let kernel = space.as_ref().unwrap();
-        let programs: [Program; 3] = [
+        let programs: [Program; 6] = [
             (
-                "echo",
-                ECHO,
-                &[
-                    (0, Capability::Log),
-                    (
-                        1,
-                        Capability::Endpoint {
-                            id: ECHO_ENDPOINT,
-                            rights: RECEIVE,
-                        },
-                    ),
-                ],
+                "spinner",
+                SPINNER,
+                &[(0, Capability::Log)],
+                Some(SPINNER_TICKS),
             ),
+            ("echo", ECHO, &[(0, Capability::Log), (1, ECHO_RX)], None),
             (
                 "pinger",
                 PINGER,
-                &[
-                    (0, Capability::Log),
-                    (
-                        1,
-                        Capability::Endpoint {
-                            id: ECHO_ENDPOINT,
-                            rights: SEND,
-                        },
-                    ),
-                ],
+                &[(0, Capability::Log), (1, ECHO_TX)],
+                None,
             ),
-            ("intruder", INTRUDER, &[]),
+            ("intruder", INTRUDER, &[], None),
+            (
+                "keeper",
+                KEEPER,
+                &[(0, Capability::Log), (1, KEEPER_RX), (2, Capability::Log)],
+                None,
+            ),
+            ("guest", GUEST, &[(1, KEEPER_TX)], None),
         ];
-        for (name, image, caps) in programs {
-            if let Err(why) = process::spawn(name, image, caps, kernel) {
+        for (name, image, caps, ticks) in programs {
+            if let Err(why) = process::spawn(name, image, caps, ticks, kernel) {
                 kprintln!("[kernel] could not start {name}: {why}");
             }
         }
     }
+    apic::init();
     process::start();
 }
 
 /// Called once no user program can run any more.
-pub fn after_programs(summary: &[(&'static str, Option<process::State>)]) -> ! {
+pub fn after_programs(outcomes: &[Option<process::Outcome>]) -> ! {
     use process::State;
     activate_kernel_space();
     kprintln!();
     let test = TEST_MODE.load(Ordering::Relaxed);
     if test {
-        let state = |name: &str| {
-            summary
-                .iter()
-                .find(|(n, _)| *n == name)
-                .and_then(|(_, s)| *s)
-        };
+        let find = |name: &str| outcomes.iter().flatten().find(|o| o.name == name).copied();
+        let state = |name: &str| find(name).map(|o| o.state);
+        let ended = |name: &str| find(name).map_or(0, |o| o.ended);
         kprintln!("Isolation tests:");
         let mut all = true;
         all &= selftest::check(
@@ -446,12 +467,24 @@ pub fn after_programs(summary: &[(&'static str, Option<process::State>)]) -> ! {
             matches!(state("echo"), Some(State::Receiving { .. })),
         );
         all &= selftest::check(
-            "All 4 forbidden requests were refused and logged",
-            process::DENIALS.load(Ordering::Relaxed) == 4,
+            "All 6 forbidden requests were refused and logged",
+            process::DENIALS.load(Ordering::Relaxed) == 6,
         );
         all &= selftest::check(
             "Attack on kernel memory stopped only the attacker",
             state("intruder") == Some(State::Killed),
+        );
+        all &= selftest::check(
+            "Timer took the CPU back from a busy program",
+            process::PREEMPTIONS.load(Ordering::Relaxed) > 0 && ended("pinger") < ended("spinner"),
+        );
+        all &= selftest::check(
+            "Busy program was stopped at its CPU time limit",
+            state("spinner") == Some(State::TimedOut),
+        );
+        all &= selftest::check(
+            "Permission was lent, used, then taken back",
+            state("guest") == Some(State::Exited(0)),
         );
         kprintln!();
         if !all {

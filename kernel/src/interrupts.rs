@@ -88,6 +88,8 @@ ISR_NOERR 28
 ISR_ERR   29
 ISR_ERR   30
 ISR_NOERR 31
+ISR_NOERR 32
+ISR_NOERR 255
 
 isr_common:
     push rax
@@ -128,7 +130,7 @@ isr_return:
     add rsp, 16
     iretq
 
-.section .rodata
+.section .data
 .balign 8
 .global isr_table
 isr_table:
@@ -136,6 +138,12 @@ isr_table:
     .quad isr_8, isr_9, isr_10, isr_11, isr_12, isr_13, isr_14, isr_15
     .quad isr_16, isr_17, isr_18, isr_19, isr_20, isr_21, isr_22, isr_23
     .quad isr_24, isr_25, isr_26, isr_27, isr_28, isr_29, isr_30, isr_31
+.global isr_timer
+.global isr_spurious
+isr_timer:
+    .quad isr_32
+isr_spurious:
+    .quad isr_255
 
 .section .text
 // Memory probes used by the self-tests. A fault on the marked instruction is
@@ -167,6 +175,8 @@ probe_exec:
 
 unsafe extern "C" {
     static isr_table: [u64; 32];
+    static isr_timer: u64;
+    static isr_spurious: u64;
     static probe_write_insn: u8;
     static probe_write_fixup: u8;
     fn probe_write_byte(addr: *mut u8, value: u8) -> u64;
@@ -269,6 +279,8 @@ pub fn init() {
             };
             (*idt)[vector] = IdtEntry::new(handler, ist);
         }
+        (*idt)[crate::apic::TIMER_VECTOR as usize] = IdtEntry::new(isr_timer, 0);
+        (*idt)[crate::apic::SPURIOUS_VECTOR as usize] = IdtEntry::new(isr_spurious, 0);
         #[repr(C, packed)]
         struct Pointer {
             limit: u16,
@@ -297,6 +309,17 @@ fn read_cr2() -> u64 {
 /// Called by `isr_common` for every CPU exception.
 #[unsafe(no_mangle)]
 extern "C" fn exception_dispatch(frame: &mut TrapFrame) {
+    if frame.vector == crate::apic::TIMER_VECTOR as u64 {
+        crate::apic::TICKS.fetch_add(1, Ordering::Relaxed);
+        crate::apic::end_of_interrupt();
+        if frame.cs & 3 == 3 {
+            crate::process::timer_tick(frame);
+        }
+        return;
+    }
+    if frame.vector == crate::apic::SPURIOUS_VECTOR as u64 {
+        return; // spurious interrupts need no acknowledgement
+    }
     if frame.cs & 3 == 3 {
         // A user program crashed. Stop it; the kernel carries on.
         let cr2 = if frame.vector == PAGE_FAULT {

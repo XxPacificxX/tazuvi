@@ -18,6 +18,7 @@ pub const WRITABLE: u64 = 1 << 1;
 /// Ring 3 (user programs) may use this page.
 pub const USER: u64 = 1 << 2;
 pub const WRITE_THROUGH: u64 = 1 << 3;
+pub const CACHE_DISABLE: u64 = 1 << 4;
 pub const HUGE: u64 = 1 << 7;
 /// In a 4 KiB entry bit 7 selects the PAT entry; with WRITE_THROUGH it picks
 /// Limine's write-combining slot, which is right for framebuffers.
