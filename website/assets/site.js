@@ -53,14 +53,14 @@
 
   // Star field for any <g class="stars"> in an SVG.
   for (const g of document.querySelectorAll("g.stars")) {
-    const n = +g.dataset.n || 140, w = +g.dataset.w || 1600, h = +g.dataset.h || 700;
+    const n = +g.dataset.n || 140, w = +g.dataset.w || 1600, h = +g.dataset.h || 700, x0 = +g.dataset.x || 0;
     let seed = +g.dataset.seed || 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     let out = "";
     for (let i = 0; i < n; i++) {
       const r = rnd() < 0.08 ? 1.6 : 0.5 + rnd() * 0.8;
       const cls = rnd() < 0.15 ? ' class="twinkle" style="animation-delay:' + (rnd() * 4).toFixed(2) + 's"' : "";
-      out += `<circle cx="${(rnd() * w).toFixed(1)}" cy="${(rnd() * h).toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(0.3 + rnd() * 0.7).toFixed(2)}"${cls}/>`;
+      out += `<circle cx="${(x0 + rnd() * w).toFixed(1)}" cy="${(rnd() * h).toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(0.3 + rnd() * 0.7).toFixed(2)}"${cls}/>`;
     }
     g.innerHTML = out;
   }
