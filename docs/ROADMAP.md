@@ -10,14 +10,20 @@ Each step ends with something that boots and works.
 - W^X kernel memory layout
 - Automated boot test in QEMU, run by CI on every change
 
-## Step 2: Build the secure core
+## Step 2: Build the secure core (in progress)
 
-- Interrupts and exceptions, so crashes are caught and reported
-- Physical memory allocator and the kernel's own page tables
-- Separate address spaces for processes, so programs can't read each other's memory
-- Capability-based permissions: a program can only use what it was handed
-- Message passing (IPC) between programs, the only way they can talk
-- Kernel stack guard pages and address space layout randomization (KASLR)
+- [x] Exceptions are caught and reported clearly, with a separate emergency
+      stack for double faults
+- [x] Physical frame allocator that zeroes every frame before handing it out
+- [x] The kernel's own page tables: code read-only, data never executable,
+      and the direct map of RAM never executable and read-only over the
+      kernel image
+- [x] Kernel stack with an unmapped guard page, tested by overflowing it
+- [x] Boot-time self-tests that try to break these rules on the real CPU
+- [ ] Separate address spaces for processes, so programs can't read each other's memory
+- [ ] Capability-based permissions: a program can only use what it was handed
+- [ ] Message passing (IPC) between programs, the only way they can talk
+- [ ] Address space layout randomization (KASLR)
 
 ## Step 3: Make it usable
 

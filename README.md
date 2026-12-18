@@ -11,9 +11,11 @@ default, and your data is never sold.
 
 ## Status
 
-Step 1 of the [roadmap](docs/ROADMAP.md) is done: the kernel boots on x86_64
-PCs (both legacy BIOS and UEFI), switches on the CPU's hardware protections,
-and reports what it found on screen and over the serial port.
+Step 1 of the [roadmap](docs/ROADMAP.md) is done and step 2 is under way.
+The kernel boots on x86_64 PCs (legacy BIOS and UEFI), switches on the CPU's
+hardware protections, catches crashes, runs on its own strict page tables
+with a guarded stack, and proves those protections with self-tests on every
+test boot.
 
 ## Design principles
 
@@ -46,7 +48,7 @@ Then:
 
 ```sh
 make run    # build a bootable ISO and start it in QEMU
-make test   # boot it without a screen and check it works (BIOS and UEFI)
+make test   # boot without a screen and run the kernel self-tests (BIOS and UEFI)
 ```
 
 The bootable image is written to `build/os.iso`. You can also write it to a USB

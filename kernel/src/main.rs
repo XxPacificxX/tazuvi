@@ -10,6 +10,10 @@
 
 mod console;
 mod cpu;
+mod gdt;
+mod interrupts;
+mod memory;
+mod selftest;
 mod serial;
 mod sync;
 
@@ -17,11 +21,17 @@ use core::fmt::Write;
 use core::panic::PanicInfo;
 
 use console::Console;
-use limine::memmap::MEMMAP_USABLE;
+use limine::memmap::{
+    MEMMAP_ACPI_NVS, MEMMAP_ACPI_RECLAIMABLE, MEMMAP_BOOTLOADER_RECLAIMABLE,
+    MEMMAP_EXECUTABLE_AND_MODULES, MEMMAP_FRAMEBUFFER, MEMMAP_USABLE,
+};
 use limine::request::{
-    BootloaderInfoRequest, ExecutableCmdlineRequest, FramebufferRequest, MemmapRequest,
+    BootloaderInfoRequest, ExecutableAddressRequest, ExecutableCmdlineRequest, FramebufferRequest,
+    HhdmRequest, MemmapRequest,
 };
 use limine::{BaseRevision, RequestsEndMarker, RequestsStartMarker};
+use memory::paging::{self, AddressSpace, NO_EXECUTE, PAT_4K, WRITABLE, WRITE_THROUGH};
+use memory::{PAGE_SIZE, frames};
 use serial::Serial;
 use sync::SpinLock;
 
@@ -56,6 +66,14 @@ static BOOTLOADER_INFO: BootloaderInfoRequest = BootloaderInfoRequest::new();
 static CMDLINE: ExecutableCmdlineRequest = ExecutableCmdlineRequest::new();
 
 #[used]
+#[unsafe(link_section = ".limine_requests")]
+static HHDM: HhdmRequest = HhdmRequest::new();
+
+#[used]
+#[unsafe(link_section = ".limine_requests")]
+static KERNEL_ADDRESS: ExecutableAddressRequest = ExecutableAddressRequest::new();
+
+#[used]
 #[unsafe(link_section = ".limine_requests_end")]
 static REQUESTS_END: RequestsEndMarker = RequestsEndMarker::new();
 
@@ -83,7 +101,7 @@ macro_rules! kprintln {
     ($($arg:tt)*) => { $crate::kprint!("{}\n", format_args!($($arg)*)) };
 }
 
-fn set_color(color: u32) {
+pub fn set_color(color: u32) {
     CONSOLE.lock().set_color(color);
 }
 
@@ -92,6 +110,118 @@ fn status(label: &str, on: bool) {
     set_color(if on { console::GOOD } else { console::WARN });
     kprintln!("{}", if on { "on" } else { "not supported" });
     set_color(console::TEXT);
+}
+
+// ---- Memory layout ---------------------------------------------------------
+
+unsafe extern "C" {
+    static __kernel_start: u8;
+    static __requests_start: u8;
+    static __text_start: u8;
+    static __text_end: u8;
+    static __rodata_start: u8;
+    static __rodata_end: u8;
+    static __data_start: u8;
+    static __kernel_end: u8;
+}
+
+fn symbol(s: &u8) -> u64 {
+    s as *const u8 as u64
+}
+
+/// The main kernel stack lives here, with an unmapped guard page below it.
+const KERNEL_STACK_GUARD: u64 = 0xFFFF_FF00_0000_0000;
+const KERNEL_STACK_PAGES: u64 = 16; // 64 KiB
+/// A separate stack used only to report double faults.
+const DOUBLE_FAULT_STACK_GUARD: u64 = 0xFFFF_FF00_0010_0000;
+const DOUBLE_FAULT_STACK_PAGES: u64 = 4; // 16 KiB
+
+/// Temporary emergency stack used until our own page tables are live.
+static mut EARLY_FAULT_STACK: [u8; 16384] = [0; 16384];
+
+static KERNEL_SPACE: SpinLock<Option<AddressSpace>> = SpinLock::new(None);
+
+/// Builds the kernel's page tables with strict permissions and switches to
+/// them. Returns the new kernel stack top and the double-fault stack top.
+fn setup_memory() -> (u64, u64) {
+    let hhdm = HHDM
+        .response()
+        .expect("bootloader gave no direct map")
+        .offset;
+    memory::set_hhdm(hhdm);
+    let memmap = MEMORY_MAP
+        .response()
+        .expect("bootloader gave no memory map");
+    let kernel = KERNEL_ADDRESS
+        .response()
+        .expect("bootloader gave no kernel address");
+
+    for entry in memmap.entries() {
+        if entry.type_ == MEMMAP_USABLE {
+            frames::add_region(entry.base, entry.length);
+        }
+    }
+
+    let mut space = AddressSpace::new().expect("out of memory");
+
+    // 1. The kernel image, section by section.
+    let to_phys = |virt: u64| virt - kernel.virtual_base + kernel.physical_base;
+    // SAFETY: these are linker-defined symbols; we only take their addresses.
+    let (requests, text, text_end, rodata, rodata_end, data, end) = unsafe {
+        (
+            symbol(&__requests_start),
+            symbol(&__text_start),
+            symbol(&__text_end),
+            symbol(&__rodata_start),
+            symbol(&__rodata_end),
+            symbol(&__data_start),
+            symbol(&__kernel_end),
+        )
+    };
+    let sections = [
+        (requests, text, NO_EXECUTE),       // boot requests: read only
+        (text, text_end, 0),                // code: read + execute
+        (rodata, rodata_end, NO_EXECUTE),   // constants: read only
+        (data, end, WRITABLE | NO_EXECUTE), // variables: read + write
+    ];
+    for (start, stop, flags) in sections {
+        let (start, stop) = paging::page_range(start, stop);
+        space.map_range(start, to_phys(start), stop - start, flags, false);
+    }
+
+    // 2. The direct map of physical memory: never executable.
+    for entry in memmap.entries() {
+        let (base, stop) = paging::page_range(entry.base, entry.base + entry.length);
+        let flags = match entry.type_ {
+            MEMMAP_USABLE
+            | MEMMAP_BOOTLOADER_RECLAIMABLE
+            | MEMMAP_ACPI_RECLAIMABLE
+            | MEMMAP_ACPI_NVS => WRITABLE | NO_EXECUTE,
+            // The kernel's own physical pages: read only through this alias.
+            MEMMAP_EXECUTABLE_AND_MODULES => NO_EXECUTE,
+            MEMMAP_FRAMEBUFFER => WRITABLE | NO_EXECUTE | WRITE_THROUGH | PAT_4K,
+            _ => continue,
+        };
+        let huge = entry.type_ != MEMMAP_FRAMEBUFFER;
+        space.map_range(hhdm + base, base, stop - base, flags, huge);
+    }
+
+    // 3. Stacks with guard pages.
+    let stack_top = paging::map_stack(&mut space, KERNEL_STACK_GUARD, KERNEL_STACK_PAGES);
+    let fault_top = paging::map_stack(
+        &mut space,
+        DOUBLE_FAULT_STACK_GUARD,
+        DOUBLE_FAULT_STACK_PAGES,
+    );
+
+    // SAFETY: the new tables map the kernel image, all RAM the kernel uses
+    // (including the current boot stack, which is in bootloader memory) and
+    // the framebuffer.
+    unsafe {
+        space.activate();
+    }
+    *KERNEL_SPACE.lock() = Some(space);
+    (stack_top, fault_top)
 }
 
 // ---- Entry point -----------------------------------------------------------
@@ -133,23 +263,40 @@ extern "C" fn kmain() -> ! {
     kprintln!("Open source, security-first operating system");
     kprintln!();
 
+    // Catch crashes from here on.
+    let early_top = (&raw const EARLY_FAULT_STACK) as u64 + 16384;
+    gdt::init(early_top);
+    interrupts::init();
+
     if let Some(info) = BOOTLOADER_INFO.response() {
         kprintln!("Booted by {} {}", info.name(), info.version());
     }
 
-    if let Some(memmap) = MEMORY_MAP.response() {
-        let usable: u64 = memmap
-            .entries()
-            .iter()
-            .filter(|e| e.type_ == MEMMAP_USABLE)
-            .map(|e| e.length)
-            .sum();
-        kprintln!(
-            "Usable memory: {} MiB in {} regions",
-            usable / (1024 * 1024),
-            memmap.entries().len()
+    let (stack_top, fault_top) = setup_memory();
+    gdt::set_double_fault_stack(fault_top);
+
+    // SAFETY: switch to the guarded kernel stack and never come back.
+    unsafe {
+        core::arch::asm!(
+            "mov rsp, {stack}",
+            "xor ebp, ebp",
+            "call {next}",
+            "ud2",
+            stack = in(reg) stack_top,
+            next = sym kmain_on_kernel_stack,
+            options(noreturn),
         );
     }
+}
+
+/// The rest of boot, running on the kernel's own guarded stack.
+extern "C" fn kmain_on_kernel_stack() -> ! {
+    let (total, used) = frames::stats();
+    kprintln!(
+        "Memory: {} MiB free for programs, {} KiB used by the kernel's page tables",
+        (total - used) * PAGE_SIZE / (1024 * 1024),
+        used * PAGE_SIZE / 1024
+    );
     kprintln!();
 
     kprintln!("Hardware protections:");
@@ -161,20 +308,44 @@ extern "C" fn kmain() -> ! {
     status("Hide CPU tables from apps (UMIP)", p.umip);
     kprintln!();
 
+    let cmdline = CMDLINE.response().map(|r| r.cmdline()).unwrap_or("");
+    let has = |flag: &str| cmdline.split_whitespace().any(|arg| arg == flag);
+
+    if has("test-exit") {
+        let space_guard = KERNEL_SPACE.lock();
+        let space = space_guard.as_ref().unwrap();
+        let kernel = KERNEL_ADDRESS.response().unwrap();
+        // SAFETY: linker symbols; we only take their addresses.
+        let (text, rodata) = unsafe { (symbol(&__text_start), symbol(&__rodata_start)) };
+        let layout = selftest::KernelLayout {
+            text,
+            rodata,
+            text_phys: text - kernel.virtual_base + kernel.physical_base,
+            stack_guard: KERNEL_STACK_GUARD,
+        };
+        let passed = selftest::run(space, &layout);
+        drop(space_guard);
+        kprintln!();
+        if !passed {
+            selftest::finish(false);
+        }
+        if has("test-stack-overflow") {
+            selftest::overflow_stack();
+        }
+    }
+
     // Automated tests look for this exact line on the serial port.
     kprintln!("boot ok");
 
-    let cmdline = CMDLINE.response().map(|r| r.cmdline()).unwrap_or("");
-    if cmdline.split_whitespace().any(|arg| arg == "test-exit") {
-        exit_qemu(0x10);
+    if has("test-exit") {
+        selftest::finish(true);
     }
-
     cpu::halt_forever();
 }
 
 /// Ends a QEMU test run through the `isa-debug-exit` device.
 /// QEMU exits with status `(code << 1) | 1`, so 0x10 becomes 33.
-fn exit_qemu(code: u8) {
+pub fn exit_qemu(code: u8) {
     // SAFETY: port 0xF4 is only wired to the debug-exit device in test runs.
     unsafe { cpu::outb(0xF4, code) };
 }

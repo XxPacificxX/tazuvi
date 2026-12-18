@@ -1,35 +1,47 @@
 #!/usr/bin/env bash
-# Boots the test ISO in QEMU with no screen and checks the serial log.
-# A run passes when the kernel prints "boot ok" and exits QEMU with status 33.
-# It always tests legacy BIOS boot, and also UEFI boot when OVMF is installed
-# (set OVMF=/path/to/OVMF.fd to point at a different firmware file).
+# Boots the kernel in QEMU with no screen and checks the result.
+#
+# Each case boots with a kernel command line and passes when the kernel
+# exits QEMU with status 33 (self-tests passed) and the serial log contains
+# the expected line. Cases run with legacy BIOS, and again with UEFI when
+# OVMF is installed (set OVMF=/path/to/OVMF.fd to use another file).
 set -u
-ISO="$1"
 OVMF="${OVMF:-/usr/share/ovmf/OVMF.fd}"
 failed=0
 
-boot() {
-    local name="$1"; shift
-    local log="build/serial-$name.log"
+# name | kernel command line | line the serial log must contain
+CASES=(
+    "selftest|test-exit|self-tests passed"
+    "stack-guard|test-exit test-stack-overflow|Stack guard page caught a kernel stack overflow"
+)
+
+run_case() {
+    local name="$1" iso="$2" expect="$3" firmware="$4"; shift 4
+    local log="build/serial-$name-$firmware.log"
     rm -f "$log"
     timeout 60 qemu-system-x86_64 -M q35 -cpu max -m 256M -no-reboot \
-        -cdrom "$ISO" -display none -serial "file:$log" \
+        -cdrom "$iso" -display none -serial "file:$log" \
         -device isa-debug-exit,iobase=0xf4,iosize=0x04 "$@"
     local status=$?
-    echo "---- $name serial output ----"
-    cat "$log" 2>/dev/null
-    if [ "$status" -eq 33 ] && grep -q "boot ok" "$log"; then
-        echo "PASS ($name)"
+    echo "---- $name ($firmware) ----"
+    sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$log" 2>/dev/null
+    if [ "$status" -eq 33 ] && grep -q "$expect" "$log"; then
+        echo "PASS: $name ($firmware)"
     else
-        echo "FAIL ($name): QEMU exit status $status, expected 33"
+        echo "FAIL: $name ($firmware): QEMU exit status $status, expected 33"
         failed=1
     fi
 }
 
-boot bios
-if [ -f "$OVMF" ]; then
-    boot uefi -bios "$OVMF"
-else
-    echo "SKIP (uefi): no OVMF firmware at $OVMF"
-fi
+for case in "${CASES[@]}"; do
+    IFS='|' read -r name cmdline expect <<< "$case"
+    iso="build/test-$name.iso"
+    ./scripts/make-iso.sh "$iso" "$cmdline"
+    run_case "$name" "$iso" "$expect" bios
+    if [ -f "$OVMF" ]; then
+        run_case "$name" "$iso" "$expect" uefi -bios "$OVMF"
+    else
+        echo "SKIP: $name (uefi): no OVMF firmware at $OVMF"
+    fi
+done
 exit $failed
