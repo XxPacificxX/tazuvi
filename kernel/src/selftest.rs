@@ -46,7 +46,7 @@ pub struct KernelLayout {
     pub stack_guard: u64,
 }
 
-fn check(name: &str, ok: bool) -> bool {
+pub fn check(name: &str, ok: bool) -> bool {
     kprint!("  {:<52}", name);
     crate::set_color(if ok { console::GOOD } else { console::WARN });
     kprintln!("{}", if ok { "pass" } else { "FAIL" });

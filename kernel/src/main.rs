@@ -10,15 +10,19 @@
 
 mod console;
 mod cpu;
+mod elf;
 mod gdt;
 mod interrupts;
 mod memory;
+mod process;
 mod selftest;
 mod serial;
 mod sync;
+mod syscall;
 
 use core::fmt::Write;
 use core::panic::PanicInfo;
+use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use console::Console;
 use limine::memmap::{
@@ -135,6 +139,17 @@ const KERNEL_STACK_PAGES: u64 = 16; // 64 KiB
 /// A separate stack used only to report double faults.
 const DOUBLE_FAULT_STACK_GUARD: u64 = 0xFFFF_FF00_0010_0000;
 const DOUBLE_FAULT_STACK_PAGES: u64 = 4; // 16 KiB
+/// The stack the CPU switches to when a user program enters the kernel.
+const TRAP_STACK_GUARD: u64 = 0xFFFF_FF00_0020_0000;
+const TRAP_STACK_PAGES: u64 = 16; // 64 KiB
+
+static TRAP_STACK_TOP: AtomicU64 = AtomicU64::new(0);
+static TEST_MODE: AtomicBool = AtomicBool::new(false);
+
+// User programs built by build.rs and shipped inside the kernel for now.
+static ECHO: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/echo"));
+static PINGER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/pinger"));
+static INTRUDER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/intruder"));
 
 /// Temporary emergency stack used until our own page tables are live.
 static mut EARLY_FAULT_STACK: [u8; 16384] = [0; 16384];
@@ -213,6 +228,8 @@ fn setup_memory() -> (u64, u64) {
         DOUBLE_FAULT_STACK_GUARD,
         DOUBLE_FAULT_STACK_PAGES,
     );
+    let trap_top = paging::map_stack(&mut space, TRAP_STACK_GUARD, TRAP_STACK_PAGES);
+    TRAP_STACK_TOP.store(trap_top, Ordering::Relaxed);
 
     // SAFETY: the new tables map the kernel image, all RAM the kernel uses
     // (including the current boot stack, which is in bootloader memory) and
@@ -222,6 +239,12 @@ fn setup_memory() -> (u64, u64) {
     }
     *KERNEL_SPACE.lock() = Some(space);
     (stack_top, fault_top)
+}
+
+/// Switches back to the kernel's own page tables.
+pub fn activate_kernel_space() {
+    // SAFETY: the kernel tables map everything the kernel uses.
+    unsafe { KERNEL_SPACE.lock().as_ref().unwrap().activate() };
 }
 
 // ---- Entry point -----------------------------------------------------------
@@ -293,7 +316,7 @@ extern "C" fn kmain() -> ! {
 extern "C" fn kmain_on_kernel_stack() -> ! {
     let (total, used) = frames::stats();
     kprintln!(
-        "Memory: {} MiB free for programs, {} KiB used by the kernel's page tables",
+        "Memory: {} MiB free, {} KiB used by the kernel",
         (total - used) * PAGE_SIZE / (1024 * 1024),
         used * PAGE_SIZE / 1024
     );
@@ -334,10 +357,111 @@ extern "C" fn kmain_on_kernel_stack() -> ! {
         }
     }
 
+    TEST_MODE.store(has("test-exit"), Ordering::Relaxed);
+    start_programs();
+}
+
+/// The message endpoint the echo service listens on.
+const ECHO_ENDPOINT: u8 = 0;
+
+/// A program to start: name, ELF image, and the capabilities it gets.
+type Program = (
+    &'static str,
+    &'static [u8],
+    &'static [(usize, process::Capability)],
+);
+
+/// Starts the first user programs, each with only the capabilities it needs.
+fn start_programs() -> ! {
+    use process::{Capability, RECEIVE, SEND};
+    let trap_top = TRAP_STACK_TOP.load(Ordering::Relaxed);
+    gdt::set_kernel_entry_stack(trap_top);
+    syscall::init(trap_top);
+
+    kprintln!("Starting programs:");
+    {
+        let space = KERNEL_SPACE.lock();
+        let kernel = space.as_ref().unwrap();
+        let programs: [Program; 3] = [
+            (
+                "echo",
+                ECHO,
+                &[
+                    (0, Capability::Log),
+                    (
+                        1,
+                        Capability::Endpoint {
+                            id: ECHO_ENDPOINT,
+                            rights: RECEIVE,
+                        },
+                    ),
+                ],
+            ),
+            (
+                "pinger",
+                PINGER,
+                &[
+                    (0, Capability::Log),
+                    (
+                        1,
+                        Capability::Endpoint {
+                            id: ECHO_ENDPOINT,
+                            rights: SEND,
+                        },
+                    ),
+                ],
+            ),
+            ("intruder", INTRUDER, &[]),
+        ];
+        for (name, image, caps) in programs {
+            if let Err(why) = process::spawn(name, image, caps, kernel) {
+                kprintln!("[kernel] could not start {name}: {why}");
+            }
+        }
+    }
+    process::start();
+}
+
+/// Called once no user program can run any more.
+pub fn after_programs(summary: &[(&'static str, Option<process::State>)]) -> ! {
+    use process::State;
+    activate_kernel_space();
+    kprintln!();
+    let test = TEST_MODE.load(Ordering::Relaxed);
+    if test {
+        let state = |name: &str| {
+            summary
+                .iter()
+                .find(|(n, _)| *n == name)
+                .and_then(|(_, s)| *s)
+        };
+        kprintln!("Isolation tests:");
+        let mut all = true;
+        all &= selftest::check(
+            "Programs exchanged messages through the kernel",
+            state("pinger") == Some(State::Exited(0)),
+        );
+        all &= selftest::check(
+            "Service is idle, waiting for its next request",
+            matches!(state("echo"), Some(State::Receiving { .. })),
+        );
+        all &= selftest::check(
+            "All 4 forbidden requests were refused and logged",
+            process::DENIALS.load(Ordering::Relaxed) == 4,
+        );
+        all &= selftest::check(
+            "Attack on kernel memory stopped only the attacker",
+            state("intruder") == Some(State::Killed),
+        );
+        kprintln!();
+        if !all {
+            selftest::finish(false);
+        }
+    }
+
     // Automated tests look for this exact line on the serial port.
     kprintln!("boot ok");
-
-    if has("test-exit") {
+    if test {
         selftest::finish(true);
     }
     cpu::halt_forever();

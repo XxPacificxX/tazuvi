@@ -14,7 +14,7 @@ use crate::gdt::{DOUBLE_FAULT_IST, KERNEL_CODE};
 
 /// All registers as saved by the entry stub, lowest address first.
 #[repr(C)]
-#[derive(Debug)]
+#[derive(Debug, Clone, Default)]
 pub struct TrapFrame {
     pub r15: u64,
     pub r14: u64,
@@ -108,6 +108,8 @@ isr_common:
     mov rdi, rsp
     cld
     call exception_dispatch
+.global isr_return
+isr_return:
     pop r15
     pop r14
     pop r13
@@ -295,6 +297,16 @@ fn read_cr2() -> u64 {
 /// Called by `isr_common` for every CPU exception.
 #[unsafe(no_mangle)]
 extern "C" fn exception_dispatch(frame: &mut TrapFrame) {
+    if frame.cs & 3 == 3 {
+        // A user program crashed. Stop it; the kernel carries on.
+        let cr2 = if frame.vector == PAGE_FAULT {
+            read_cr2()
+        } else {
+            0
+        };
+        crate::process::user_exception(frame, describe_user_fault(frame, cr2));
+        return;
+    }
     if frame.vector == PAGE_FAULT && try_recover_probe(frame) {
         return;
     }
@@ -345,6 +357,45 @@ fn try_recover_probe(frame: &mut TrapFrame) -> bool {
         return true;
     }
     false
+}
+
+/// What a user program did wrong, in plain words.
+pub struct UserFault {
+    pub what: &'static str,
+    pub address: u64,
+    pub kernel_memory: bool,
+}
+
+fn describe_user_fault(frame: &TrapFrame, cr2: u64) -> UserFault {
+    match frame.vector {
+        PAGE_FAULT => {
+            let what = if frame.error_code & (1 << 4) != 0 {
+                "tried to run code at"
+            } else if frame.error_code & (1 << 1) != 0 {
+                "tried to write to"
+            } else {
+                "tried to read from"
+            };
+            UserFault {
+                what,
+                address: cr2,
+                kernel_memory: cr2 >= 0xFFFF_8000_0000_0000,
+            }
+        }
+        13 => UserFault {
+            what: "ran a forbidden instruction at",
+            address: frame.rip,
+            kernel_memory: false,
+        },
+        vector => UserFault {
+            what: NAMES
+                .get(vector as usize)
+                .copied()
+                .unwrap_or("unknown fault"),
+            address: frame.rip,
+            kernel_memory: false,
+        },
+    }
 }
 
 fn describe_page_fault(code: u64, address: u64) {

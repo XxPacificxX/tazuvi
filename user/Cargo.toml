@@ -1,0 +1,20 @@
+[package]
+name = "programs"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# User programs that ship inside the kernel image for now.
+# `src/lib.rs` is the tiny runtime they share: system calls and a panic handler.
+
+[lib]
+name = "tazuvi"
+path = "src/lib.rs"
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"

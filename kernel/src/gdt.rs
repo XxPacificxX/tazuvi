@@ -10,9 +10,7 @@ use core::mem::size_of;
 
 pub const KERNEL_CODE: u16 = 0x08;
 pub const KERNEL_DATA: u16 = 0x10;
-#[allow(dead_code)] // Used once user programs land.
 pub const USER_DATA: u16 = 0x18 | 3;
-#[allow(dead_code)] // Used once user programs land.
 pub const USER_CODE: u16 = 0x20 | 3;
 const TSS_SELECTOR: u16 = 0x28;
 
@@ -114,5 +112,15 @@ pub fn set_double_fault_stack(top: u64) {
     unsafe {
         let tss = &raw mut TSS;
         (*tss).ist[(DOUBLE_FAULT_IST - 1) as usize] = top;
+    }
+}
+
+/// Sets the stack the CPU switches to when a user program traps into the
+/// kernel (an exception, or later a hardware interrupt).
+pub fn set_kernel_entry_stack(top: u64) {
+    // SAFETY: as for `set_double_fault_stack`.
+    unsafe {
+        let tss = &raw mut TSS;
+        (*tss).rsp[0] = top;
     }
 }

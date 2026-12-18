@@ -20,10 +20,16 @@ Each step ends with something that boots and works.
       kernel image
 - [x] Kernel stack with an unmapped guard page, tested by overflowing it
 - [x] Boot-time self-tests that try to break these rules on the real CPU
-- [ ] Separate address spaces for processes, so programs can't read each other's memory
-- [ ] Capability-based permissions: a program can only use what it was handed
-- [ ] Message passing (IPC) between programs, the only way they can talk
+- [x] User programs in separate address spaces, loaded by a strict ELF loader
+      that refuses writable-and-executable memory
+- [x] Capability-based permissions: a program can only use what it was handed,
+      and every refusal is written to an audit log
+- [x] Synchronous message passing (call, receive, reply) between programs,
+      copied by the kernel so no program sees another's memory
+- [x] A crashing or hostile program is stopped without affecting the rest
+- [ ] Timer interrupts and preemptive scheduling, so one program can't hog the CPU
 - [ ] Address space layout randomization (KASLR)
+- [ ] Programs can be granted, passed and revoked capabilities at run time
 
 ## Step 3: Make it usable
 

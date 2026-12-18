@@ -15,6 +15,8 @@ use super::{PAGE_SIZE, align_down, align_up, frames, phys_to_virt};
 
 pub const PRESENT: u64 = 1;
 pub const WRITABLE: u64 = 1 << 1;
+/// Ring 3 (user programs) may use this page.
+pub const USER: u64 = 1 << 2;
 pub const WRITE_THROUGH: u64 = 1 << 3;
 pub const HUGE: u64 = 1 << 7;
 /// In a 4 KiB entry bit 7 selects the PAT entry; with WRITE_THROUGH it picks
@@ -23,6 +25,8 @@ pub const PAT_4K: u64 = 1 << 7;
 pub const NO_EXECUTE: u64 = 1 << 63;
 
 const ADDRESS_MASK: u64 = 0x000F_FFFF_FFFF_F000;
+/// Everything below this address belongs to user programs.
+pub const USER_TOP: u64 = 0x0000_8000_0000_0000;
 const HUGE_SIZE: u64 = 2 * 1024 * 1024;
 
 pub struct AddressSpace {
@@ -34,6 +38,50 @@ impl AddressSpace {
         Some(Self {
             pml4: frames::alloc()?,
         })
+    }
+
+    /// A new address space for a user program. The kernel's half is shared
+    /// (but marked supervisor-only, so the program can't touch it); the
+    /// lower half starts empty.
+    pub fn new_user(kernel: &AddressSpace) -> Option<Self> {
+        let space = Self::new()?;
+        // SAFETY: both tables are frames we own, reached through the direct map.
+        unsafe {
+            let src = &*phys_to_virt::<[u64; 512]>(kernel.pml4);
+            let dst = &mut *phys_to_virt::<[u64; 512]>(space.pml4);
+            dst[256..].copy_from_slice(&src[256..]);
+        }
+        Some(space)
+    }
+
+    /// Frees every page and table in the user half, then the root table.
+    pub fn destroy_user(self) {
+        fn free_level(table: u64, level: u32) {
+            // SAFETY: walking tables we own.
+            let entries = unsafe { &*phys_to_virt::<[u64; 512]>(table) };
+            for &entry in entries.iter() {
+                if entry & PRESENT == 0 {
+                    continue;
+                }
+                let next = entry & ADDRESS_MASK;
+                if level > 1 {
+                    free_level(next, level - 1);
+                }
+                // SAFETY: the frame belonged only to this address space.
+                unsafe { frames::free(next) };
+            }
+        }
+        // SAFETY: walking our own root table.
+        let root = unsafe { &*phys_to_virt::<[u64; 512]>(self.pml4) };
+        for &entry in &root[..256] {
+            if entry & PRESENT != 0 {
+                free_level(entry & ADDRESS_MASK, 3);
+                // SAFETY: as above.
+                unsafe { frames::free(entry & ADDRESS_MASK) };
+            }
+        }
+        // SAFETY: nothing uses this address space any more.
+        unsafe { frames::free(self.pml4) };
     }
 
     /// Walks down to the table at `depth` (3 = PDPT .. 1 = PT) for `virt`,
@@ -48,7 +96,8 @@ impl AddressSpace {
             if entry & PRESENT == 0 {
                 let next = frames::alloc().expect("out of memory for page tables");
                 // Intermediate tables allow everything; the final entry decides.
-                entries[index] = next | PRESENT | WRITABLE;
+                let user = if virt < USER_TOP { USER } else { 0 };
+                entries[index] = next | PRESENT | WRITABLE | user;
                 table = next;
             } else {
                 assert!(entry & HUGE == 0, "overlapping mapping at {virt:#x}");
@@ -101,6 +150,11 @@ impl AddressSpace {
 
     /// Returns the leaf entry flags for `virt`, or None if it is unmapped.
     pub fn flags_of(&self, virt: u64) -> Option<u64> {
+        self.translate(virt).map(|(_, flags)| flags)
+    }
+
+    /// Finds the physical address behind `virt` and its page's flags.
+    pub fn translate(&self, virt: u64) -> Option<(u64, u64)> {
         let mut table = self.pml4;
         for level in (1..=4).rev() {
             let index = ((virt >> (12 + 9 * (level - 1))) & 0x1FF) as usize;
@@ -110,7 +164,9 @@ impl AddressSpace {
                 return None;
             }
             if level == 1 || entry & HUGE != 0 {
-                return Some(entry & !ADDRESS_MASK);
+                let page_size = 1u64 << (12 + 9 * (level - 1));
+                let phys = (entry & ADDRESS_MASK & !(page_size - 1)) | (virt & (page_size - 1));
+                return Some((phys, entry & !ADDRESS_MASK));
             }
             table = entry & ADDRESS_MASK;
         }

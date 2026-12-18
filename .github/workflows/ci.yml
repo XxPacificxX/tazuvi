@@ -23,10 +23,10 @@ jobs:
         run: rustup show
 
       - name: Check formatting
-        run: cd kernel && cargo fmt --check
+        run: (cd kernel && cargo fmt --check) && (cd user && cargo fmt --check)
 
       - name: Lint
-        run: cd kernel && cargo clippy --release -- -D warnings
+        run: (cd kernel && cargo clippy --release -- -D warnings) && (cd user && cargo clippy --release -- -D warnings)
 
-      - name: Build and boot in QEMU (BIOS and UEFI)
+      - name: Boot in QEMU and run the self-tests (BIOS and UEFI)
         run: make test
