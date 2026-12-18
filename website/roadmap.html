@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tazuvi roadmap</title>
+<meta name="claude:search" content="The roadmap page of the Tazuvi website: the step-by-step plan from a tiny booting kernel to a secure core, a usable desktop, real laptops and phones, and the longer-term vision. A vertical timeline with progress bars on a dark, space-inspired background with an orbit path illustration.">
+<meta name="description" content="The Tazuvi roadmap: from a booting Rust kernel to secure laptops and phones, one working step at a time.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/brand/tazuvi-symbol.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main>
+  <section class="hero band" style="min-height:70vh">
+    <svg class="sky" viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="1600" height="800" fill="#050608"/>
+      <g class="stars" data-n="170" data-h="800" data-seed="17"></g>
+      <g fill="none" stroke-width="2">
+        <path d="M-50 660 C 600 650, 1100 470, 1650 30" stroke="#262e3b" stroke-dasharray="6 10"/>
+        <path d="M-50 660 C 400 657, 700 642, 880 622" stroke="#9cc2a8"/>
+      </g>
+      <g font-family="Inter, sans-serif" font-size="15" fill="#a3acb8">
+        <circle cx="880" cy="622" r="9" fill="#9cc2a8"/><text x="880" y="594" text-anchor="middle" fill="#9cc2a8">Boots</text>
+        <circle cx="1130" cy="530" r="8" fill="#c9d3de"/><text x="1130" y="502" text-anchor="middle" fill="#a9b6c4">Secure core</text>
+        <circle cx="1340" cy="390" r="7" fill="#3a4352"/><text x="1340" y="362" text-anchor="middle">Usable</text>
+        <circle cx="1510" cy="230" r="7" fill="#3a4352"/><text x="1510" y="202" text-anchor="middle">Real devices</text>
+      </g>
+    </svg>
+    <div class="wrap">
+      <h1>The road to a device you can trust</h1>
+      <p class="lead">Every step ends with something that boots and works. We build from the bottom up, because a secure phone is only as safe as the kernel under it.</p>
+    </div>
+  </section>
+
+  <section class="band alt">
+    <div class="wrap">
+      <div class="steps" id="steps"></div>
+      <p class="note" style="margin-top:24px">Progress bars are a rough guide to how much of each step is built. The detailed engineering plan lives in the <a href="https://github.com/xxpacificxx/elara/blob/main/docs/ROADMAP.md">source repository</a>.</p>
+    </div>
+  </section>
+
+  <section class="band cta">
+    <div class="wrap">
+      <h2>Help us get there faster</h2>
+      <p class="lead">Rust developers, hardware tinkerers, designers and security researchers are all welcome.</p>
+      <div class="row"><a class="btn" href="developers.html">Start contributing</a><a class="btn ghost" href="business.html#contact">Join early access</a></div>
+    </div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+  const steps = [
+    ["Step 1", "done", 100, "Boot a tiny kernel", ["Rust kernel loaded by the Limine bootloader on x86_64, BIOS and UEFI", "Serial port log and on-screen text console", "CPU protections on at boot: NX, write protect, SMEP, SMAP, UMIP", "Memory laid out so nothing is both writable and runnable", "Automated boot test on every change"]],
+    ["Step 2", "now", 8, "Build the secure core", ["Catch and report crashes", "Memory allocator and the kernel's own page tables", "A separate memory space for every program", "Grants: capability-based permissions", "Messages between programs, the only way they can talk", "Stack guard pages and randomised kernel addresses"]],
+    ["Step 3", "", 0, "Make it usable", ["First apps and a simple shell", "Keyboard, disk and network drivers, each in its own sandbox", "Vault: encrypted storage tied to your password", "Verified boot that refuses tampered code", "Privacy ledger and Spaces"]],
+    ["Step 4", "", 0, "Run on real devices", ["Tazuvi Book: a PC laptop first", "Tazuvi Station and the self-hosted Console for businesses", "Tazuvi Phone on open ARM or RISC-V hardware", "Air-gap mode and hardware kill switches"]],
+    ["Beyond", "", 0, "A trusted ecosystem", ["Independent security audits, published in full", "A reviewed app catalogue where every app shows the grants it asks for", "Graphical desktop and phone interface", "Yearly transparency reports"]],
+  ];
+  document.getElementById("steps").innerHTML = steps.map(([w, c, p, h, l]) => `
+    <div class="step ${c}">
+      <div class="when">${w}<br>${c === "done" ? "Done" : c === "now" ? "In progress" : "Planned"}</div>
+      <div><h3>${h}</h3>${p ? `<div class="bar"><i style="width:${p}%"></i></div>` : ""}<ul>${l.map(x => `<li>${x}</li>`).join("")}</ul></div>
+    </div>`).join("");
+}
+</script>
+</body>
+</html>

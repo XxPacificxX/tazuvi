@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tazuvi for business</title>
+<meta name="claude:search" content="The business page of the Tazuvi website, for clinics, law offices, shops and small teams that want secure, privately managed devices. Shows a mock-up of the self-hosted Tazuvi Console fleet dashboard, industry use cases, plans and an early access contact form. Dark, space-inspired B2B product page.">
+<meta name="description" content="Tazuvi for business: secure laptops, desk computers and phones managed from a console you host yourself. The software is free; support and hardware are paid.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/brand/tazuvi-symbol.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.console { background: var(--bg2); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 40px 100px #000a; font-size: 14px; }
+.console header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--dim); }
+.console header i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+.console header span { margin-left: 8px; }
+.cbody { display: grid; grid-template-columns: 150px minmax(0, 1fr); }
+.cside { border-right: 1px solid var(--line); padding: 14px 10px; display: grid; align-content: start; gap: 4px; color: var(--dim); }
+.cside b { font-weight: 500; padding: 8px 10px; border-radius: 8px; }
+.cside b.on { background: var(--bg3); color: var(--ink); }
+.cmain { padding: 18px; display: grid; gap: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.kpis div { background: var(--bg3); border-radius: 10px; padding: 12px; }
+.kpis b { display: block; font: 700 26px/1.1 var(--wide); }
+.kpis span { color: var(--dim); font-size: 13px; }
+.dl { display: grid; gap: 6px; }
+.dl div { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--bg3); border-radius: 10px; padding: 10px 12px; }
+.dl em { font-style: normal; color: var(--dim); }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 8px; background: var(--ok); }
+.dot.w { background: var(--hot); }
+.dl .act { font-size: 13px; color: var(--hot2); }
+@media (max-width: 600px) { .cbody { grid-template-columns: 1fr; } .cside { display: none; } .dl div { grid-template-columns: minmax(0, 1fr) auto; } .dl em { display: none; } }
+.plans { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.plan { display: flex; flex-direction: column; }
+.plan .price { font: 700 34px/1 var(--wide); margin: 6px 0 4px; }
+.plan .checks { margin: 20px 0 26px; flex: 1; }
+.plan.pick { border-color: var(--hot); }
+.contact { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 80px); }
+@media (max-width: 860px) { .contact { grid-template-columns: 1fr; } }
+.two-f { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero band sub">
+    <svg class="sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><radialGradient id="g" cx=".7" cy=".6" r=".7"><stop offset="0" stop-color="#4a5868" stop-opacity=".25"/><stop offset="1" stop-color="#4a5868" stop-opacity="0"/></radialGradient></defs>
+      <rect width="1600" height="900" fill="#050608"/><rect width="1600" height="900" fill="url(#g)"/>
+      <g class="stars" data-n="120" data-seed="5"></g>
+    </svg>
+    <div class="wrap grid two" style="align-items:center">
+      <div>
+        <span class="tag next">Early access open</span>
+        <h1>Keep your clients' secrets on your own devices</h1>
+        <p class="lead">Tazuvi gives a business secure laptops, desk computers and phones, and one console to run them all. You host the console. Your data never passes through us.</p>
+        <div class="row"><a class="btn" href="#contact">Talk to us</a><a class="btn ghost" href="#plans">See plans</a></div>
+      </div>
+      <div class="console" role="img" aria-label="Mock-up of the Tazuvi Console showing 24 devices, all protected, with one lost phone being locked">
+        <header><i></i><i></i><i></i><span>Tazuvi Console · Harbor Dental</span></header>
+        <div class="cbody">
+          <div class="cside"><b class="on">Devices</b><b>People</b><b>Policies</b><b>Audit log</b><b>Updates</b></div>
+          <div class="cmain">
+            <div class="kpis"><div><b>24</b><span>devices</span></div><div><b>24</b><span>vaults locked</span></div><div><b>0</b><span>data sent out</span></div></div>
+            <div class="dl" id="dl"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note wrap" style="position:relative;margin-top:20px">Sample business shown for illustration.</p>
+  </section>
+
+  <section class="band alt">
+    <div class="wrap">
+      <div class="head">
+        <h2>Made for people who hold sensitive data</h2>
+        <p>If a breach would mean a phone call to every client, Tazuvi is for you.</p>
+      </div>
+      <div class="grid" id="who"></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="head">
+        <h2>The console you run yourself</h2>
+        <p>Tazuvi Console runs on a Station in your office or on your own server. It works fully offline, and it never reports to Tazuvi.</p>
+      </div>
+      <div class="grid" id="console-feats"></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="plans">
+    <div class="wrap">
+      <div class="head">
+        <h2>The software is free. We earn our keep with service</h2>
+        <p>Tazuvi will never sell data or show ads. We make money from support, managed hosting and the hardware, so our only customer is you.</p>
+      </div>
+      <div class="plans" id="plan-list"></div>
+      <p class="note" style="margin-top:20px">Prices will be announced with the first release. Early access members get founding rates.</p>
+    </div>
+  </section>
+
+  <section class="band" id="contact">
+    <div class="wrap contact">
+      <div>
+        <h2>Join early access</h2>
+        <p class="lead">Tell us about your team. Early access members help shape the console, get the first developer devices and lock in founding rates.</p>
+        <ul class="checks" style="margin-top:24px">
+          <li>A real person replies, usually within two working days</li>
+          <li>We only use your details to reply to you</li>
+          <li>No sales lists, no sharing, no tracking pixels</li>
+        </ul>
+      </div>
+      <form class="card" data-local id="early">
+        <div class="two-f">
+          <label for="f-name">Your name<input id="f-name" name="name" autocomplete="name" required></label>
+          <label for="f-email">Work email<input id="f-email" name="email" type="email" autocomplete="email" required></label>
+        </div>
+        <div class="two-f">
+          <label for="f-org">Business or organisation<input id="f-org" name="org" autocomplete="organization"></label>
+          <label for="f-size">Team size
+            <select id="f-size" name="size"><option>Just me</option><option>2 to 10</option><option>11 to 50</option><option>51 to 250</option><option>More than 250</option></select>
+          </label>
+        </div>
+        <label for="f-want">Most interested in
+          <select id="f-want" name="want"><option>Tazuvi OS on our own PCs</option><option>Tazuvi Book laptops</option><option>Tazuvi Phone</option><option>Tazuvi Station and Console</option><option>Contributing to the project</option></select>
+        </label>
+        <label for="f-msg">Anything we should know?<textarea id="f-msg" name="msg" placeholder="For example: we're a 6-person clinic and we need to keep patient records off the cloud."></textarea></label>
+        <button class="btn" type="submit">Request early access</button>
+        <p class="done-msg" role="status">Thanks, you're on the list. (Sign-ups open with the first release, so this preview doesn't send anything yet.)</p>
+      </form>
+    </div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+  const devs = [["Front desk Station", "Reception", "ok", ""], ["Dr. Patel's Book", "Surgery 2", "ok", ""], ["Hygienist phone", "Lost Tuesday", "w", "Locked"], ["Back office Station", "Office", "ok", ""]];
+  document.getElementById("dl").innerHTML = devs.map(([n, w, s, a]) => `<div><span><i class="dot ${s === "w" ? "w" : ""}"></i>${n}</span><em>${w}</em><span class="act">${a || "Protected"}</span></div>`).join("");
+
+  const who = [
+    ["Clinics and dental practices", "Patient records stay on encrypted devices in your building, with a clear log of who opened what."],
+    ["Law and accounting firms", "Client files live in a work space that's walled off from personal apps on the same laptop."],
+    ["Shops and restaurants", "Tills and back-office PCs that refuse tampered software and lock their ports."],
+    ["Journalists and nonprofits", "Phones with switches that cut the microphone and radios when a source needs protecting."],
+  ];
+  document.getElementById("who").innerHTML = who.map(([h, p]) => `<div class="card"><h3>${h}</h3><p class="dim">${p}</p></div>`).join("");
+
+  const feats = [
+    ["Set up a new device in minutes", "Scan a code and a new laptop or phone joins your fleet with your policies already applied."],
+    ["Lock or wipe a lost device", "One click. The device acts on it the next time it connects, and locks itself if it stays offline too long."],
+    ["Policies in plain words", "\"Staff phones can't install apps\" or \"USB is off at the front desk\", written the way you'd say it."],
+    ["An audit log you can hand over", "A tamper-proof record of logins, grants and changes, ready for privacy reviews."],
+    ["Updates on your schedule", "Signed updates are tested on a few devices first, then rolled out when you say."],
+    ["No lock-in", "The console is open source too. If we ever disappear, your fleet keeps running."],
+  ];
+  document.getElementById("console-feats").innerHTML = feats.map(([h, p]) => `<div class="card"><h3>${h}</h3><p class="dim">${p}</p></div>`).join("");
+
+  const plans = [
+    ["Community", "Free", "forever, for anyone", ["Tazuvi OS and Console, full features", "Install on your own hardware", "Community forum help", "All security updates"], "Get the source", "developers.html", false],
+    ["Business", "Per device", "billed monthly or yearly", ["Everything in Community", "Help desk with a named contact", "Managed console hosting, if you want it", "Setup help for your first devices"], "Join early access", "#contact", true],
+    ["Fleet", "Custom", "for 250+ devices or regulated work", ["Everything in Business", "Tazuvi hardware at volume pricing", "Compliance paperwork and audits", "Around-the-clock incident response"], "Talk to us", "#contact", false],
+  ];
+  document.getElementById("plan-list").innerHTML = plans.map(([n, p, s, l, c, h, pick]) => `<div class="card plan${pick ? " pick" : ""}">${pick ? '<span class="tag next">Most teams</span>' : ""}<h3>${n}</h3><div class="price">${p}</div><span class="dim">${s}</span><ul class="checks">${l.map(x => `<li>${x}</li>`).join("")}</ul><a class="btn${pick ? "" : " ghost"}" href="${h}">${c}</a></div>`).join("");
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

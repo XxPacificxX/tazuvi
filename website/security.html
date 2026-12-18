@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tazuvi trust promise</title>
+<meta name="claude:search" content="The trust and privacy page of the Tazuvi website: the company's written promises never to sell data, an honest threat model of what Tazuvi protects against today and later, and how to report a security issue. Dark, space-inspired page with large numbered-free promise blocks and a status table.">
+<meta name="description" content="Tazuvi's promise: all code public, nothing collected by default, data never sold. An honest threat model and how to report a security issue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/brand/tazuvi-symbol.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.promises { display: grid; gap: 0; }
+.promise { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px 48px; padding: 32px 0; border-top: 1px solid var(--line); }
+.promise h3 { font-size: clamp(22px, 2.4vw, 30px); margin: 0; }
+.promise p { margin: 0; color: var(--dim); }
+@media (max-width: 760px) { .promise { grid-template-columns: 1fr; } }
+.st { display: inline-block; font-size: 13px; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+.st.l { color: var(--ok); background: #9cc2a81a; }
+.st.p { color: var(--hot2); background: #a9b6c41a; }
+.st.o { color: var(--dim); background: #ffffff10; }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero band" style="min-height:66vh">
+    <svg class="sky" viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><radialGradient id="g" cx=".5" cy="1.1" r=".8"><stop offset="0" stop-color="#c9d3de" stop-opacity=".25"/><stop offset="1" stop-color="#c9d3de" stop-opacity="0"/></radialGradient></defs>
+      <rect width="1600" height="800" fill="#050608"/><rect width="1600" height="800" fill="url(#g)"/>
+      <g class="stars" data-n="150" data-h="800" data-seed="9"></g>
+      <path d="M800 120 610 200v170c0 150 90 270 190 320 100-50 190-170 190-320V200Z" fill="none" stroke="#ffffff14" stroke-width="3"/>
+    </svg>
+    <div class="wrap">
+      <h1>We will never sell your data</h1>
+      <p class="lead">That's not a setting or a slogan. It's how Tazuvi is built: there's nothing collected to sell, all the code is public so you can check, and our business is selling service, not you.</p>
+      <div class="toc"><a href="#promise">Our promise</a><a href="#threats">What we protect against</a><a href="#report">Report an issue</a></div>
+    </div>
+  </section>
+
+  <section class="band alt" id="promise">
+    <div class="wrap">
+      <h2>Our promise, in writing</h2>
+      <div class="promises" id="pr" style="margin-top:32px"></div>
+    </div>
+  </section>
+
+  <section class="band" id="threats">
+    <div class="wrap">
+      <div class="head">
+        <h2>What Tazuvi protects against, honestly</h2>
+        <p>Security products tend to overpromise. Here is what is protected today, what is coming, and what no operating system can fix on its own.</p>
+      </div>
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>Threat</th><th>How Tazuvi handles it</th><th>Status</th></tr></thead>
+          <tbody id="tm"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="report">
+    <div class="wrap grid two">
+      <div>
+        <h2>Found a security problem?</h2>
+        <p class="lead">Thank you. Please tell us privately first, so we can fix it before it's public. We'll credit you when the fix ships, if you'd like.</p>
+        <div class="row"><a class="btn" href="https://github.com/xxpacificxx/elara/security/advisories/new">Report privately on GitHub</a></div>
+      </div>
+      <ul class="checks">
+        <li>We confirm we've received your report within three working days</li>
+        <li>We keep you updated until it's fixed</li>
+        <li>We never take legal action against good-faith research</li>
+        <li>Every fix is public, with a plain-language note on what changed</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+  const pr = [
+    ["Your data is never sold.", "Not to advertisers, not to data brokers, not to partners. Not if the company changes hands. We will write this promise into our terms and our company charter."],
+    ["Nothing is collected by default.", "No telemetry, no usage tracking, no crash reports unless you choose to send one, and you'll see exactly what's in it first."],
+    ["Every line of code is public.", "The operating system, the console and the tools that build them are open source under the MIT or Apache 2.0 licence."],
+    ["You can check our builds.", "Builds are reproducible, so anyone can confirm that what we ship matches the public code."],
+    ["We tell you when we're asked.", "We will publish a yearly report of every government or legal request for user data, and how we answered."],
+  ];
+  document.getElementById("pr").innerHTML = pr.map(([h, p]) => `<div class="promise"><h3>${h}</h3><p>${p}</p></div>`).join("");
+
+  const S = { l: "Live", p: "Planned", o: "Outside the OS" };
+  const tm = [
+    ["Malicious code injected into memory", "Memory is writable or runnable, never both, and the CPU blocks the kernel from running or reading app memory.", "l"],
+    ["Memory bugs in the kernel", "Kernel written in Rust, which prevents whole classes of these bugs.", "l"],
+    ["A buggy or hostile driver", "Each driver runs as its own sandboxed program with only the hardware it was granted.", "p"],
+    ["Apps snooping on each other", "Separate memory for every program and capability-based grants.", "p"],
+    ["Stolen or lost device", "Full disk encryption tied to your password, plus remote lock from the console.", "p"],
+    ["Tampered system at boot", "Verified boot checks every stage before it runs.", "p"],
+    ["Hidden camera or mic use", "Physical switches on Tazuvi hardware cut them at the wire.", "p"],
+    ["A weak or reused password, or a phishing email", "Tazuvi can make this harder with hardware keys, but no system can fully stop it. Training still matters.", "o"],
+  ];
+  document.getElementById("tm").innerHTML = tm.map(([a, b, s]) => `<tr><td><b>${a}</b></td><td class="dim">${b}</td><td><span class="st ${s}">${S[s]}</span></td></tr>`).join("");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tazuvi</title>
+<meta name="claude:search" content="Home page of the Tazuvi website, an open source, privacy-first operating system, phone and computer. Built as a stack of full-screen dark panels, each a large space-themed illustration (a ringed planet, the kernel, the phone, the laptop, the business console, the real boot screen) with a short uppercase headline and one outline button. In the style of a rocket or launch company's site.">
+<meta name="description" content="Tazuvi is an open source, security-first operating system, phone and computer. All code is public and your data is never sold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/brand/tazuvi-symbol.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.shot { position: absolute; left: 64%; top: 40%; transform: translate(-50%, -50%); width: min(56vw, 900px); border: 1px solid var(--line); box-shadow: 0 0 120px #b8c4d026, 0 40px 120px #000; image-rendering: pixelated; }
+@media (max-width: 900px) { .shot { left: 50%; top: 30%; width: 92vw; } }
+.zero { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 18vh; font: 800 clamp(220px, 42vw, 620px)/1 var(--wide); font-stretch: 125%; color: transparent; -webkit-text-stroke: 2px #2c3440; user-select: none; }
+</style>
+</head>
+<body>
+<main>
+  <section class="panel" data-name="hero">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="1040 360">
+      <defs>
+        <linearGradient id="h-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030405"/><stop offset="1" stop-color="#0b1018"/></linearGradient>
+        <radialGradient id="h-pl" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#e9edf2"/><stop offset=".3" stop-color="#8a95a3"/><stop offset=".7" stop-color="#262c35"/><stop offset="1" stop-color="#0a0d12"/></radialGradient>
+        <radialGradient id="h-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#b8c4d0" stop-opacity=".22"/><stop offset="1" stop-color="#b8c4d0" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="-1200" y="-600" width="4000" height="2100" fill="url(#h-sky)"/>
+      <g class="stars" data-x="-600" data-w="2800" data-n="380" data-h="900" data-seed="11"></g>
+      <circle class="breathe" cx="1040" cy="360" r="420" fill="url(#h-glow)"/>
+      <g transform="rotate(-16 1040 360)"><path d="M560 360A480 92 0 0 1 1520 360" fill="none" stroke="#b8c4d0" stroke-width="3" opacity=".45"/><path d="M500 360A540 112 0 0 1 1580 360" fill="none" stroke="#b8c4d0" stroke-width="1.2" opacity=".25"/></g>
+      <g transform="rotate(-16 1040 360)"><circle r="15" fill="url(#h-pl)"><animateMotion dur="36s" repeatCount="indefinite" path="M560 360A480 92 0 0 0 1520 360A480 92 0 0 0 560 360"/></circle></g>
+      <circle cx="1040" cy="360" r="250" fill="url(#h-pl)"/>
+      <g transform="rotate(-16 1040 360)" fill="none"><path d="M560 360A480 92 0 0 0 1520 360" stroke="#030405" stroke-width="14"/><path d="M560 360A480 92 0 0 0 1520 360" stroke="#e8eaed" stroke-width="4"/><path d="M500 360A540 112 0 0 0 1580 360" stroke="#b8c4d0" stroke-width="1.2" opacity=".35"/></g>
+      <g transform="rotate(-16 1040 360)"><circle r="15" fill="url(#h-pl)"><animateMotion dur="36s" repeatCount="indefinite" path="M560 360A480 92 0 0 0 1520 360A480 92 0 0 0 560 360"/><animate attributeName="opacity" values="1;0" keyTimes="0;.5" dur="36s" calcMode="discrete" repeatCount="indefinite"/></circle></g>
+    </svg>
+    <div class="txt">
+      <span class="kick">Open source · Privacy first</span>
+      <h1>Your devices should answer to you</h1>
+      <p>An operating system, phone and computer for people and businesses who want privacy they can check. Every line of code is public. Your data is never sold.</p>
+      <div class="row"><a class="btn ghost" href="os.html">Explore Tazuvi OS</a></div>
+    </div>
+  </section>
+
+  <section class="panel" data-name="os">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="1000 360">
+      <rect x="-1200" y="-600" width="4000" height="2100" fill="#050608"/>
+      <g class="stars" data-x="-600" data-w="2800" data-n="90" data-seed="4"></g>
+      <g fill="none">
+        <circle cx="1000" cy="360" r="330" stroke="#1c222c" stroke-width="2"/>
+        <circle cx="1000" cy="360" r="230" stroke="#2c3440" stroke-width="2"/>
+        <circle cx="1000" cy="360" r="130" stroke="#8a95a3" stroke-width="2"/>
+      </g>
+      <circle cx="1000" cy="360" r="110" fill="#c9d3de" opacity=".06"/>
+      <g fill="none" stroke="#c9d3de">
+        <circle cx="1000" cy="360" r="62" stroke-width="2"><animate attributeName="r" values="62;330" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="4s" repeatCount="indefinite"/></circle>
+        <circle cx="1000" cy="360" r="62" stroke-width="2"><animate attributeName="r" values="62;330" dur="4s" begin="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="4s" begin="2s" repeatCount="indefinite"/></circle>
+      </g>
+      <g fill="#e8eaed">
+        <circle r="5"><animateMotion dur="9s" repeatCount="indefinite" path="M1000 130A230 230 0 1 1 999.9 130"/></circle>
+        <circle r="4"><animateMotion dur="14s" repeatCount="indefinite" path="M1330 360A330 330 0 1 0 1330 360.1"/></circle>
+        <circle r="4"><animateMotion dur="6s" repeatCount="indefinite" path="M870 360A130 130 0 1 1 870 360.1"/></circle>
+      </g>
+      <circle cx="1000" cy="360" r="62" fill="#c9d3de"/>
+      <g font-family="Inter, sans-serif" font-size="17" fill="#a3acb8" text-anchor="middle">
+        <g fill="#0e1219" stroke="#2c3440"><rect x="1090" y="128" width="110" height="40" rx="20"/><rect x="700" y="210" width="130" height="40" rx="20"/><rect x="1180" y="450" width="130" height="40" rx="20"/><rect x="740" y="500" width="110" height="40" rx="20"/><rect x="940" y="640" width="130" height="40" rx="20"/></g>
+        <text x="1145" y="154">Disk</text><text x="765" y="236">Network</text><text x="1245" y="476">Keyboard</text><text x="795" y="526">Files</text><text x="1005" y="666">Your app</text>
+        <text x="1000" y="366" fill="#050608" font-weight="600">Kernel</text>
+      </g>
+    </svg>
+    <div class="txt">
+      <span class="kick">Tazuvi OS · In development</span>
+      <h2>The operating system that asks first</h2>
+      <p>A tiny, memory-safe Rust kernel with every driver and app in its own sandbox. Apps reach only what you hand them.</p>
+      <a class="btn ghost" href="os.html">Learn more</a>
+    </div>
+  </section>
+
+  <section class="panel" data-name="phone">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="1000 400">
+      <defs>
+        <linearGradient id="p-m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a7380"/><stop offset=".5" stop-color="#1c2129"/><stop offset="1" stop-color="#3c434e"/></linearGradient>
+        <linearGradient id="p-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111720"/><stop offset="1" stop-color="#07090d"/></linearGradient>
+        <radialGradient id="p-hz" cx=".5" cy="0" r=".6"><stop offset="0" stop-color="#b8c4d0" stop-opacity=".35"/><stop offset="1" stop-color="#b8c4d0" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="-1200" y="-600" width="4000" height="2100" fill="#030405"/>
+      <g class="stars" data-x="-600" data-w="2800" data-n="120" data-h="620" data-seed="8"></g>
+      <ellipse cx="800" cy="1500" rx="1400" ry="820" fill="#07090d" stroke="#b8c4d0" stroke-opacity=".5" stroke-width="2"/>
+      <ellipse cx="800" cy="680" rx="900" ry="120" fill="url(#p-hz)"/>
+      <ellipse cx="1000" cy="752" rx="190" ry="22" fill="#000" opacity=".8"/>
+      <g class="float"><g transform="rotate(8 1000 400)">
+        <rect x="1140" y="140" width="12" height="70" rx="4" fill="#c9d3de"/>
+        <rect x="1140" y="226" width="12" height="70" rx="4" fill="#3c434e"/>
+        <rect x="1140" y="312" width="12" height="70" rx="4" fill="#3c434e"/>
+        <rect x="850" y="60" width="300" height="660" rx="50" fill="url(#p-m)"/>
+        <rect x="860" y="70" width="280" height="640" rx="42" fill="#020304"/>
+        <rect x="868" y="78" width="264" height="624" rx="36" fill="url(#p-g)"/>
+        <text x="1000" y="200" text-anchor="middle" fill="#f2f4f1" font-family="Archivo, sans-serif" font-size="72" font-weight="300">07:42</text>
+        <g font-family="Inter, sans-serif"><rect x="890" y="250" width="220" height="80" rx="18" fill="#151b25"/><text x="908" y="280" fill="#a3acb8" font-size="14">Camera</text><text x="908" y="310" fill="#f2f4f1" font-size="22" font-weight="600">Cut off</text>
+        <rect x="890" y="344" width="220" height="80" rx="18" fill="#151b25"/><text x="908" y="374" fill="#a3acb8" font-size="14">Privacy ledger</text><text x="908" y="404" fill="#f2f4f1" font-size="22" font-weight="600">0 bytes shared</text></g>
+      </g></g>
+    </svg>
+    <div class="txt">
+      <span class="kick">Tazuvi Phone · Concept</span>
+      <h2>An off switch that means off</h2>
+      <p>Three switches on the side physically cut the camera, the microphone and every radio. No software can turn them back on.</p>
+      <a class="btn ghost" href="devices.html#phone">See the phone</a>
+    </div>
+  </section>
+
+  <section class="panel" data-name="computers">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="960 370">
+      <defs>
+        <linearGradient id="b-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a525e"/><stop offset="1" stop-color="#1c2129"/></linearGradient>
+        <linearGradient id="b-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a7380"/><stop offset="1" stop-color="#22272f"/></linearGradient>
+        <radialGradient id="b-gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#b8c4d0" stop-opacity=".16"/><stop offset="1" stop-color="#b8c4d0" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="-1200" y="-600" width="4000" height="2100" fill="#050608"/>
+      <ellipse cx="960" cy="360" rx="620" ry="340" fill="url(#b-gl)"/>
+      <ellipse cx="960" cy="670" rx="520" ry="26" fill="#000" opacity=".8"/>
+      <rect x="610" y="130" width="700" height="460" rx="22" fill="url(#b-l)"/>
+      <rect x="632" y="156" width="656" height="412" rx="8" fill="#0b0f16"/>
+      <g font-family="monospace" font-size="20"><text x="664" y="206" fill="#b8c4d0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.05;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Tazuvi v0.1.0</text><text x="664" y="238" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Open source, security-first operating system</text><text x="664" y="294" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.19;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Hardware protections:</text><text x="688" y="326" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.26;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Never-execute data pages (NX)</text><text x="1200" y="326" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.26;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="688" y="356" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.33;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Read-only memory enforced (WP)</text><text x="1200" y="356" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.33;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="688" y="386" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.4;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Block kernel running user code</text><text x="1200" y="386" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.4;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="688" y="416" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.47;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Block kernel reading user data</text><text x="1200" y="416" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.47;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="688" y="446" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.54;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>Hide CPU tables from apps</text><text x="1200" y="446" fill="#9cc2a8"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.54;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>on</text><text x="664" y="506" fill="#f2f4f1"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.61;.92;1" calcMode="discrete" dur="10s" repeatCount="indefinite"/>boot ok</text><rect x="664" y="514" width="12" height="4" fill="#f2f4f1"><animate attributeName="opacity" values="1;0" dur="1s" calcMode="discrete" repeatCount="indefinite"/></rect></g>
+      <path d="M520 592h880l-46 70H566Z" fill="url(#b-b)"/>
+      <path d="M566 662h788l-10 14H576Z" fill="#14181e"/>
+      <rect x="900" y="614" width="120" height="24" rx="5" fill="#3c434e"/>
+    </svg>
+    <div class="txt">
+      <span class="kick">Tazuvi Book and Station · Concept</span>
+      <h2>Computers that refuse tampered code</h2>
+      <p>A laptop and a desk computer with open firmware, a webcam shutter, a mic switch and a boot chain that checks itself.</p>
+      <a class="btn ghost" href="devices.html#book">See the computers</a>
+    </div>
+  </section>
+
+  <section class="panel" data-name="business">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" data-f="920 350">
+      <rect x="-1200" y="-600" width="4000" height="2100" fill="#050608"/>
+      <g class="stars" data-x="-600" data-w="2800" data-n="80" data-seed="15"></g>
+      <g font-family="Inter, sans-serif">
+        <rect x="560" y="120" width="720" height="460" rx="18" fill="#0e1219" stroke="#262e3b" stroke-width="2"/>
+        <path d="M560 170h720" stroke="#262e3b" stroke-width="2"/>
+        <circle cx="590" cy="145" r="7" fill="#262e3b"/><circle cx="614" cy="145" r="7" fill="#262e3b"/><circle cx="638" cy="145" r="7" fill="#262e3b"/>
+        <text x="670" y="151" fill="#a3acb8" font-size="16">Tazuvi Console · on your premises</text>
+        <g font-size="16" fill="#a3acb8"><text x="590" y="216" fill="#f2f4f1">Devices</text><text x="590" y="256">People</text><text x="590" y="296">Policies</text><text x="590" y="336">Audit log</text></g>
+        <path d="M740 170v410" stroke="#262e3b" stroke-width="2"/>
+        <rect x="766" y="194" width="150" height="84" rx="12" fill="#151b25"/><text x="786" y="236" fill="#f2f4f1" font-size="34" font-weight="700">24</text><text x="786" y="262" fill="#a3acb8" font-size="14">devices</text>
+        <rect x="930" y="194" width="150" height="84" rx="12" fill="#151b25"/><text x="950" y="236" fill="#f2f4f1" font-size="34" font-weight="700">24</text><text x="950" y="262" fill="#a3acb8" font-size="14">vaults locked</text>
+        <rect x="1094" y="194" width="160" height="84" rx="12" fill="#151b25"/><text x="1114" y="236" fill="#f2f4f1" font-size="34" font-weight="700">0</text><text x="1114" y="262" fill="#a3acb8" font-size="14">bytes sent out</text>
+        <rect x="766" y="296" width="488" height="2" fill="#c9d3de" opacity=".5"><animate attributeName="y" values="296;466;296" dur="7s" repeatCount="indefinite"/></rect>
+        <g font-size="15"><rect x="766" y="296" width="488" height="50" rx="10" fill="#151b25"/><circle cx="790" cy="321" r="6" fill="#9cc2a8"/><text x="806" y="326" fill="#f2f4f1">Front desk Station</text><text x="1234" y="326" text-anchor="end" fill="#c9d3de">Protected</text>
+        <rect x="766" y="356" width="488" height="50" rx="10" fill="#151b25"/><circle cx="790" cy="381" r="6" fill="#9cc2a8"/><text x="806" y="386" fill="#f2f4f1">Office laptop</text><text x="1234" y="386" text-anchor="end" fill="#c9d3de">Protected</text>
+        <rect x="766" y="416" width="488" height="50" rx="10" fill="#151b25"/><circle cx="790" cy="441" r="6" fill="#a3acb8"/><text x="806" y="446" fill="#f2f4f1">Staff phone, lost</text><text x="1234" y="446" text-anchor="end" fill="#c9d3de">Locked remotely</text></g>
+      </g>
+    </svg>
+    <div class="txt">
+      <span class="kick">Tazuvi for business</span>
+      <h2>One console. Every device. Nothing sent to us</h2>
+      <p>Clinics, law offices and shops run their whole fleet from a console they host themselves. The software is free. Support and hardware are what we sell.</p>
+      <a class="btn ghost" href="business.html">For business</a>
+    </div>
+  </section>
+
+  <section class="panel" data-name="boot">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-1200" y="-600" width="4000" height="2100" fill="#050608"/><g class="stars" data-x="-600" data-w="2800" data-n="140" data-seed="31"></g></svg>
+    <img class="shot drift" src="assets/first-boot.png" width="900" height="420" alt="The real Tazuvi kernel booted in an emulator, listing five hardware protections, all on, and ending with boot ok">
+    <div class="txt">
+      <span class="kick">Live today</span>
+      <h2>It already boots</h2>
+      <p>Step one is done. The real Tazuvi kernel starts on x86 PCs, turns on the processor's defences and proves it on screen. Every change is booted automatically before it is accepted.</p>
+      <a class="btn ghost" href="developers.html">Build it yourself</a>
+    </div>
+  </section>
+
+  <section class="panel" data-name="promise">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-1200" y="-600" width="4000" height="2100" fill="#030405"/><g class="stars" data-x="-600" data-w="2800" data-n="100" data-seed="42"></g></svg>
+    <div class="zero breathe" aria-hidden="true">0</div>
+    <div class="txt">
+      <span class="kick">Our promise</span>
+      <h2>Bytes of your data sold. Ever</h2>
+      <p>Nothing is collected by default, every line of code is public, and we earn our living from service, never from you.</p>
+      <div class="row"><a class="btn ghost" href="security.html">Read the promise</a><a class="btn" href="business.html#contact">Get early access</a></div>
+    </div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+  // Frame each panel's artwork: object on the right on wide screens, centred above the text on narrow ones.
+  const arts = [...document.querySelectorAll("svg[data-f]")];
+  const frame = () => {
+    for (const svg of arts) {
+      const [fx, fy] = svg.dataset.f.split(" ").map(Number);
+      const r = svg.getBoundingClientRect(), ar = r.width / r.height;
+      if (!ar) continue;
+      if (ar < 1.1) {
+        const w = Math.max(900 * ar, 680), h = w / ar;
+        svg.setAttribute("viewBox", `${fx - w / 2} ${fy - 0.33 * h} ${w} ${h}`);
+      } else {
+        const h = 1080, w = h * ar, pos = ar > 1.5 ? 0.74 : 0.66;
+        svg.setAttribute("viewBox", `${fx - pos * w} ${fy - 0.42 * h} ${w} ${h}`);
+      }
+    }
+  };
+  const framer = new ResizeObserver(frame);
+  arts.forEach(a => framer.observe(a));
+  frame();
+
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const panels = [...document.querySelectorAll(".panel")];
+
+  // Optional real footage: add a file name to VIDEOS, e.g. hero: "assets/video/hero.mp4".
+  const VIDEOS = {};
+  for (const p of panels) {
+    const src = VIDEOS[p.dataset.name];
+    if (!src || calm) continue;
+    const v = Object.assign(document.createElement("video"), { src, muted: true, loop: true, autoplay: true, playsInline: true, className: "bg" });
+    v.setAttribute("aria-hidden", "true");
+    p.prepend(v);
+  }
+
+  if (calm) { document.querySelectorAll("svg").forEach(s => s.pauseAnimations?.()); }
+  else {
+    // Text rises in as each panel arrives; the first is shown at once.
+    document.documentElement.classList.add("motion");
+    panels[0].classList.add("in");
+    const seen = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), { threshold: 0.25 });
+    panels.forEach(p => seen.observe(p));
+    // Artwork eases from slightly zoomed to rest, with a little parallax.
+    let ticking = false;
+    const scroll = () => {
+      ticking = false;
+      const vh = innerHeight;
+      for (const p of panels) {
+        const r = p.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) continue;
+        const t = Math.min(1, Math.max(-1, r.top / vh));
+        const art = p.querySelector(":scope > svg, :scope > video");
+        if (art) art.style.transform = `translateY(${(t * 12).toFixed(1)}%) scale(${(1 + Math.abs(t) * 0.08).toFixed(3)})`;
+      }
+    };
+    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(scroll); } }, { passive: true });
+    scroll();
+  }
+}
+</script>
+</body>
+</html>

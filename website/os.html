@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tazuvi OS</title>
+<meta name="claude:search" content="The Tazuvi OS page of the Tazuvi website: how the open source Rust microkernel operating system is built and the features it is designed to have. Shows a layered architecture diagram, an interactive permission grants demo with toggles, and feature designs such as the privacy ledger, vault, air-gap mode and verified updates. Dark, space-inspired product page.">
+<meta name="description" content="Tazuvi OS: a memory-safe Rust microkernel where every driver and app runs in its own sandbox, with permissions you grant one at a time.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/brand/tazuvi-symbol.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.sub .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+@media (max-width: 860px) { .sub .wrap { grid-template-columns: 1fr; } }
+.layers { display: grid; gap: 10px; }
+.layer { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: center; }
+.layer > span { color: var(--dim); font-size: 14px; }
+.layer .boxes { display: flex; flex-wrap: wrap; gap: 8px; }
+.layer .boxes b { font-weight: 500; font-size: 14.5px; padding: 10px 14px; border-radius: 10px; background: var(--bg3); border: 1px solid var(--line); }
+.layer.k .boxes b { background: var(--hot); border-color: var(--hot); color: var(--bg); flex: 1; text-align: center; }
+.layer.hw .boxes b { background: transparent; border-style: dashed; }
+@media (max-width: 600px) { .layer { grid-template-columns: 1fr; gap: 6px; } }
+.demo { background: var(--bg3); border: 1px solid var(--line); border-radius: 20px; padding: clamp(20px, 3vw, 32px); }
+.demo h3 { display: flex; align-items: center; gap: 12px; }
+.appic { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #b8c4d0, #4a5868); flex: none; }
+.reach { margin-top: 20px; padding: 16px; border-radius: 12px; background: var(--bg); font-size: 15px; }
+.reach b { color: var(--hot2); }
+.feat { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+.feat .card { display: grid; grid-template-rows: auto auto 1fr; }
+.feat .card svg { width: 100%; height: auto; margin-bottom: 22px; border-radius: 12px; background: var(--bg); }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero band sub">
+    <svg class="sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><radialGradient id="g" cx=".75" cy=".55" r=".6"><stop offset="0" stop-color="#c9d3de" stop-opacity=".22"/><stop offset="1" stop-color="#c9d3de" stop-opacity="0"/></radialGradient></defs>
+      <rect width="1600" height="900" fill="#050608"/><rect width="1600" height="900" fill="url(#g)"/>
+      <g class="stars" data-n="140" data-seed="3"></g>
+    </svg>
+    <div class="wrap">
+      <div>
+        <span class="tag next">In development, step 2 of 4</span>
+        <h1>The operating system that asks first</h1>
+        <p class="lead">Tazuvi OS is a tiny, memory-safe kernel with everything else in its own sandbox. Apps can only reach what you hand them, and you can see every time they use it.</p>
+        <div class="toc">
+          <a href="#how">How it's built</a><a href="#grants">Grants</a><a href="#features">Features</a><a href="#compare">Compared</a>
+        </div>
+      </div>
+      <div class="layers" aria-label="Tazuvi OS layers, from apps at the top to hardware at the bottom">
+        <div class="layer"><span>Your apps</span><div class="boxes"><b>Browser</b><b>Mail</b><b>Files</b><b>Your business app</b></div></div>
+        <div class="layer"><span>System services, each sandboxed</span><div class="boxes"><b>Disk driver</b><b>Network</b><b>Encrypted files</b><b>Display</b><b>Keyboard</b></div></div>
+        <div class="layer k"><span>Microkernel</span><div class="boxes"><b>Memory, scheduling, grants and messages. Nothing else.</b></div></div>
+        <div class="layer hw"><span>Hardware</span><div class="boxes"><b>NX</b><b>SMEP</b><b>SMAP</b><b>UMIP</b><b>Write protect</b></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="how">
+    <div class="wrap">
+      <div class="head">
+        <h2>Small enough to check. Strict enough to trust</h2>
+        <p>In most systems, a bug in one driver can expose the whole machine. In Tazuvi, the kernel does only four jobs, and everything else is just another sandboxed program.</p>
+      </div>
+      <div class="grid" id="how-cards"></div>
+    </div>
+  </section>
+
+  <section class="band" id="grants">
+    <div class="wrap grid two">
+      <div>
+        <h2>Grants: permissions you can hold in your hand</h2>
+        <p class="lead">An app in Tazuvi starts with nothing. Not your files, not the network, not the clock. Each thing it can touch is a grant you gave it, which you can take back at any moment, and which is gone the second you do.</p>
+        <p class="dim">Under the hood this is called capability-based security. The kernel checks every request against the grants the program actually holds, so there is no hidden "admin" path around it.</p>
+      </div>
+      <div class="demo">
+        <h3><span class="appic" aria-hidden="true"></span>Photo Editor wants access</h3>
+        <p class="note">Try it: switch grants on and off.</p>
+        <div id="sw"></div>
+        <div class="reach" id="reach" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="features">
+    <div class="wrap">
+      <div class="head">
+        <h2>Designed features</h2>
+        <p>These are the features Tazuvi is being built toward. Each one is labelled with the roadmap step that brings it.</p>
+      </div>
+      <div class="feat">
+        <div class="card">
+          <svg viewBox="0 0 360 150" aria-hidden="true">
+            <g font-family="Inter, sans-serif" font-size="13">
+              <text x="20" y="32" fill="#a3acb8">Today</text><text x="340" y="32" text-anchor="end" fill="#9cc2a8">0 bytes sent without asking</text>
+              <rect x="20" y="50" width="320" height="28" rx="8" fill="#151b25"/><rect x="20" y="50" width="120" height="28" rx="8" fill="#4a5868"/><text x="30" y="69" fill="#fff">Mail · 2.1 MB to your server</text>
+              <rect x="20" y="88" width="320" height="28" rx="8" fill="#151b25"/><rect x="20" y="88" width="44" height="28" rx="8" fill="#c9d3de"/><text x="74" y="107" fill="#f2f4f1">Weather · blocked, no grant</text>
+            </g>
+          </svg>
+          <span class="tag">Step 3</span>
+          <div><h3>Privacy ledger</h3><p class="dim">A plain-language record of every connection each app makes, where it went and how much it sent. Anything without a grant is blocked and shown in red.</p></div>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 360 150" aria-hidden="true">
+            <rect x="130" y="40" width="100" height="80" rx="12" fill="#151b25" stroke="#a9b6c4"/>
+            <path d="M156 40v-12a24 24 0 0 1 48 0v12" fill="none" stroke="#a9b6c4" stroke-width="4"/>
+            <circle cx="180" cy="76" r="9" fill="#c9d3de"/><path d="M180 84v14" stroke="#c9d3de" stroke-width="5" stroke-linecap="round"/>
+            <g font-family="monospace" font-size="11" fill="#3a4352"><text x="20" y="60">a9f3 07c1 e2d4</text><text x="20" y="80">4b8e ff21 90ac</text><text x="250" y="60">d10e 77ab 3c9f</text><text x="250" y="80">58e2 0b6d a411</text></g>
+          </svg>
+          <span class="tag">Step 3</span>
+          <div><h3>Vault</h3><p class="dim">Everything on disk is encrypted with keys tied to your password. A stolen laptop or phone holds nothing anyone can read.</p></div>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 360 150" aria-hidden="true">
+            <g font-family="Inter, sans-serif" font-size="13" fill="#a3acb8" text-anchor="middle">
+              <rect x="30" y="50" width="70" height="50" rx="10" fill="#151b25" stroke="#3a4352"/><text x="65" y="120">Firmware</text>
+              <rect x="145" y="50" width="70" height="50" rx="10" fill="#151b25" stroke="#3a4352"/><text x="180" y="120">Kernel</text>
+              <rect x="260" y="50" width="70" height="50" rx="10" fill="#151b25" stroke="#3a4352"/><text x="295" y="120">Services</text>
+            </g>
+            <g stroke="#9cc2a8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m54 75 8 8 14-16"/><path d="m169 75 8 8 14-16"/><path d="m284 75 8 8 14-16"/></g>
+            <path d="M104 75h36M219 75h36" stroke="#3a4352" stroke-width="2"/>
+          </svg>
+          <span class="tag">Step 3</span>
+          <div><h3>Verified boot and signed updates</h3><p class="dim">Each stage checks the signature of the next before running it. A tampered system refuses to start, and tells you why.</p></div>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 360 150" aria-hidden="true">
+            <rect x="120" y="36" width="120" height="78" rx="10" fill="#151b25" stroke="#3a4352"/>
+            <path d="M40 75h60M260 75h60" stroke="#3a4352" stroke-width="2" stroke-dasharray="5 6"/>
+            <path d="M92 60l16 30M108 60l-16 30M252 60l16 30M268 60l-16 30" stroke="#c9d3de" stroke-width="3" stroke-linecap="round"/>
+            <text x="180" y="82" text-anchor="middle" fill="#f2f4f1" font-family="Inter, sans-serif" font-size="14" font-weight="600">Air-gap on</text>
+          </svg>
+          <span class="tag">Step 4</span>
+          <div><h3>Air-gap mode</h3><p class="dim">One switch drops every network link at once, for handling sensitive files, exams or patient records, and logs when it was turned back on.</p></div>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 360 150" aria-hidden="true">
+            <g font-family="Inter, sans-serif" font-size="13">
+              <rect x="20" y="28" width="150" height="94" rx="12" fill="#151b25" stroke="#3a4352"/><text x="36" y="56" fill="#f2f4f1" font-weight="600">Work</text><text x="36" y="78" fill="#a3acb8">Client files</text><text x="36" y="98" fill="#a3acb8">Company mail</text>
+              <rect x="190" y="28" width="150" height="94" rx="12" fill="#151b25" stroke="#3a4352"/><text x="206" y="56" fill="#f2f4f1" font-weight="600">Personal</text><text x="206" y="78" fill="#a3acb8">Photos</text><text x="206" y="98" fill="#a3acb8">Messages</text>
+              <path d="M180 30v90" stroke="#c9d3de" stroke-width="3"/>
+            </g>
+          </svg>
+          <span class="tag">Step 3</span>
+          <div><h3>Spaces</h3><p class="dim">Keep work and personal life on one device with a hard wall between them. The office can manage the work space and never see the other.</p></div>
+        </div>
+        <div class="card">
+          <svg viewBox="0 0 360 150" aria-hidden="true">
+            <g font-family="monospace" font-size="12"><text x="24" y="44" fill="#a3acb8">build on your machine</text><text x="24" y="66" fill="#b8c4d0">sha256 9c1e…b07a</text><text x="200" y="44" fill="#a3acb8">official release</text><text x="200" y="66" fill="#b8c4d0">sha256 9c1e…b07a</text></g>
+            <rect x="110" y="90" width="140" height="34" rx="17" fill="#9cc2a81a" stroke="#9cc2a8"/><text x="180" y="112" text-anchor="middle" fill="#9cc2a8" font-family="Inter, sans-serif" font-size="13" font-weight="600">Identical</text>
+          </svg>
+          <span class="tag">Step 2 onward</span>
+          <div><h3>Reproducible builds</h3><p class="dim">Build Tazuvi from source and you get exactly the same bytes as our release, so you never have to trust our build servers.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="compare">
+    <div class="wrap">
+      <div class="head">
+        <h2>How it differs from what you use today</h2>
+        <p>A general comparison with the big commercial systems most people run. Tazuvi's column describes its design goals.</p>
+      </div>
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th></th><th>Common today</th><th>Tazuvi OS</th></tr></thead>
+          <tbody id="cmp"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="band cta">
+    <div class="wrap">
+      <h2>Watch it grow, or help build it</h2>
+      <p class="lead">Tazuvi is built in the open. Every change is public and booted automatically before it is accepted.</p>
+      <div class="row"><a class="btn" href="developers.html">Build Tazuvi yourself</a><a class="btn ghost" href="roadmap.html">See the roadmap</a></div>
+    </div>
+  </section>
+</main>
+<script src="assets/site.js"></script>
+<script>
+{
+  const how = [
+    ["Memory", "Gives each program its own private memory that no other program can read."],
+    ["Scheduling", "Decides which program runs next, so no app can starve the others."],
+    ["Grants", "Keeps track of exactly what each program may touch, and checks every request."],
+    ["Messages", "Carries messages between programs. It's the only way they can talk."],
+  ];
+  document.getElementById("how-cards").innerHTML = how.map(([h, p]) => `<div class="card"><h3>${h}</h3><p class="dim">${p}</p></div>`).join("");
+
+  const grants = [
+    ["photos", "Your Photos folder", "Read and edit pictures you keep there", true],
+    ["camera", "Camera", "Take new pictures", false],
+    ["net", "Network", "Connect to the internet", false],
+    ["loc", "Location", "Know where you are", false],
+  ];
+  const sw = document.getElementById("sw");
+  sw.innerHTML = grants.map(([id, t, d, on]) => `<label class="sw" for="g-${id}"><span>${t}<small>${d}</small></span><input type="checkbox" id="g-${id}"${on ? " checked" : ""}></label>`).join("");
+  const reach = document.getElementById("reach");
+  const draw = () => {
+    const on = grants.filter(([id]) => document.getElementById("g-" + id).checked).map(g => g[1]);
+    reach.innerHTML = on.length
+      ? `Photo Editor can reach <b>${on.join(", ")}</b>, and nothing else on this device.${on.includes("Network") ? "" : " It cannot send anything anywhere."}`
+      : "Photo Editor can reach <b>nothing</b>. It can still run, but it can't see or send anything.";
+  };
+  sw.addEventListener("change", draw);
+  draw();
+
+  const cmp = [
+    ["Kernel size", "Millions of lines, drivers inside", "Tiny kernel, drivers outside"],
+    ["Language", "Mostly C and C++", "Rust, memory-safe"],
+    ["App permissions", "Broad, often granted once at install", "One grant at a time, revocable instantly"],
+    ["Data collection", "Telemetry on by default in many", "Nothing collected by default"],
+    ["Source code", "Mostly closed", "All public, MIT or Apache 2.0"],
+    ["Who checks it", "The vendor", "Anyone"],
+  ];
+  document.getElementById("cmp").innerHTML = cmp.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td class="n">${b}</td><td class="y">${c}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>
