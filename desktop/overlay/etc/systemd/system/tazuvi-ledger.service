@@ -1,0 +1,34 @@
+[Unit]
+Description=Tazuvi privacy ledger: records which programs connect where
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/tazuvi-ledger watch --interval 2 --log /var/lib/tazuvi/ledger.jsonl
+StateDirectory=tazuvi
+StateDirectoryMode=0700
+# It only reads /proc and writes its own record: lock everything else away.
+CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

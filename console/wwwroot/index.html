@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tazuvi Console</title>
+<link rel="icon" href="tazuvi-logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<header>
+  <img src="tazuvi-logo.svg" alt="Tazuvi" class="logo">
+  <span class="where">Console · on your premises</span>
+  <button id="signout" class="ghost" hidden>Sign out</button>
+</header>
+
+<main>
+  <section id="signin" class="card narrow" hidden>
+    <h1>Sign in</h1>
+    <p class="dim">Paste the admin token the console printed the first time it started.</p>
+    <form id="signin-form">
+      <label for="token">Admin token</label>
+      <input id="token" type="password" autocomplete="off" required>
+      <button type="submit">Sign in</button>
+      <p id="signin-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <section class="tiles" id="tiles" aria-label="Summary"></section>
+
+    <section class="card">
+      <h2>Devices</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Name</th><th>Kind</th><th>Owner</th><th>Status</th><th>Disk encrypted</th><th></th></tr></thead>
+          <tbody id="devices"></tbody>
+        </table>
+      </div>
+      <p id="no-devices" class="dim" hidden>No devices yet. Enroll the first one below.</p>
+    </section>
+
+    <div class="two">
+      <section class="card">
+        <h2>Enroll a device</h2>
+        <form id="enroll">
+          <label for="name">Name</label>
+          <input id="name" maxlength="60" required placeholder="Front desk laptop">
+          <label for="kind">Kind</label>
+          <select id="kind"><option>Laptop</option><option>Desktop</option><option>Phone</option></select>
+          <label for="owner">Owner</label>
+          <input id="owner" maxlength="60" placeholder="Reception">
+          <label class="check"><input id="encrypted" type="checkbox" checked> Disk is encrypted</label>
+          <button type="submit">Enroll</button>
+          <p id="enroll-error" class="error" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Policy for every device</h2>
+        <form id="policy">
+          <label class="check"><input id="p-encryption" type="checkbox"> Require disk encryption</label>
+          <label class="check"><input id="p-camera" type="checkbox"> Allow the camera</label>
+          <label class="check"><input id="p-mic" type="checkbox"> Allow the microphone</label>
+          <label class="check"><input id="p-apps" type="checkbox"> Only reviewed apps</label>
+          <label for="p-lock">Lock after (minutes idle)</label>
+          <input id="p-lock" type="number" min="1" max="240">
+          <button type="submit">Save policy</button>
+          <p id="policy-note" class="dim" role="status"></p>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Audit log</h2>
+      <ol id="audit" class="audit"></ol>
+    </section>
+  </div>
+</main>
+
+<footer>Tazuvi Console runs on your own server. Nothing on this page is sent to Tazuvi.</footer>
+<script src="console.js"></script>
+</body>
+</html>

@@ -15,8 +15,10 @@ Tazuvi is an operating system, phone and computer for people and businesses
 who want privacy they can check. Every line of code is public. Your data is
 never sold.
 
-The operating system is real and boots today. The phone and computers are
-concepts in development.
+Tazuvi Phone and Tazuvi Desktop are built on hardened Linux, so they can run
+on real hardware now. Our own memory-safe Rust microkernel boots today and is
+the long-term secure core. The phone and computer hardware are concepts in
+development.
 
 <br>
 
@@ -74,7 +76,39 @@ living from service, never from you.
 
 <br>
 
+## What's being built
+
+| Part | Language | What it does | Folder |
+| --- | --- | --- | --- |
+| Tazuvi Desktop | Linux, Python | Hardens Ubuntu 24.04: firewall, 28 kernel settings, no crash or usage reporting, Wi-Fi privacy, automatic security updates. Checks disk encryption and Secure Boot | [`desktop/`](desktop) |
+| Tazuvi Phone core | Swift on Linux | Reads the phone's kill switches, keeps what each app may use, shows the privacy ledger | [`phone/`](phone) |
+| Privacy ledger | C++ | Records which app connected to which address, kept on the device | [`services/ledger/`](services/ledger) |
+| Tazuvi Console | C#, HTML, CSS | Dashboard a business hosts itself to enroll, lock and set policy for its devices | [`console/`](console) |
+| Website | HTML, CSS | [xxpacificxx.github.io/tazuvi](https://xxpacificxx.github.io/tazuvi/) | [`website/`](website) |
+| Secure core | Rust | Microkernel with capabilities, isolated programs and a shell | [`kernel/`](kernel), [`user/`](user) |
+
+<img src="docs/console.png" width="100%" alt="Tazuvi Console: five devices, three protected, one locked, one needing an update, and 0 bytes sent to Tazuvi.">
+
 ## Build it yourself
+
+Every part builds and tests with one command, and parts whose tools aren't
+installed are skipped:
+
+```sh
+python3 tools/tazuvi.py list    # the parts and the tools each needs
+python3 tools/tazuvi.py test    # build and test everything
+python3 tools/tazuvi.py test ledger console
+```
+
+| Part | Needs |
+| --- | --- |
+| desktop, website | Python 3.10 or newer |
+| ledger | CMake and a C++17 compiler |
+| console | .NET 8 SDK (`sudo apt install dotnet-sdk-8.0`) |
+| phone | Swift 6 for Linux, from [swift.org](https://www.swift.org/install/linux/) |
+| kernel | the tools below |
+
+### The Rust kernel
 
 You need Linux (or WSL on Windows) with:
 
@@ -178,6 +212,11 @@ program that lent them ends.
 
 | Path | What it is |
 | --- | --- |
+| `desktop/` | Tazuvi Desktop: hardening settings and the Python tool that applies and checks them |
+| `phone/` | Tazuvi Phone's privacy core, in Swift |
+| `services/ledger/` | The privacy ledger service, in C++ |
+| `console/` | Tazuvi Console, in C# with an HTML and CSS dashboard |
+| `tools/tazuvi.py` | One command to build and test every part |
 | `kernel/` | The kernel, in Rust (`kernel/linker.ld` lays out its W^X memory) |
 | `user/` | User programs and the small runtime they share |
 | `boot/` | Boot menu configuration for the Limine bootloader |

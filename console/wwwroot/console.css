@@ -1,0 +1,51 @@
+/* Tazuvi Console: the website's dark silver look, system fonts only. */
+:root {
+  color-scheme: dark;
+  --bg: #050608; --bg2: #0e1219; --bg3: #151b25;
+  --ink: #f2f4f1; --dim: #a3acb8; --line: #262e3b;
+  --hot: #c9d3de; --ok: #9cc2a8; --warn: #e6c07b; --bad: #e59a8f;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 14px max(4vw, 16px); border-bottom: 1px solid var(--line); }
+.logo { height: 34px; }
+.where { color: var(--dim); font-size: 14px; letter-spacing: .02em; }
+header button { margin-left: auto; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px max(4vw, 16px) 48px; display: grid; gap: 20px; }
+#app { display: grid; gap: 20px; }
+#app[hidden], #signin[hidden] { display: none; }
+h1, h2 { margin: 0 0 12px; font-weight: 650; letter-spacing: -.01em; }
+h1 { font-size: 32px; } h2 { font-size: 20px; }
+.dim { color: var(--dim); }
+.card { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.narrow { max-width: 460px; margin: 8vh auto 0; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 20px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile { background: var(--bg3); border-radius: 12px; padding: 16px; }
+.tile b { display: block; font-size: 34px; line-height: 1.1; }
+.tile span { color: var(--dim); font-size: 14px; }
+.tile.zero b { color: var(--ok); }
+form { display: grid; gap: 8px; }
+label { font-size: 14px; color: var(--dim); }
+label.check { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 15px; min-height: 36px; }
+input, select { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--hot); }
+button { font: 600 14px/1 system-ui, sans-serif; letter-spacing: .04em; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; justify-self: start; }
+button.ghost { background: transparent; color: var(--ink); border-color: #ffffff55; }
+button.small { min-height: 34px; padding: 0 12px; font-size: 13px; }
+button:hover { background: var(--hot); border-color: var(--hot); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { text-align: left; color: var(--dim); font-weight: 500; font-size: 13px; padding: 8px; border-bottom: 1px solid var(--line); }
+td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td.actions { white-space: nowrap; text-align: right; }
+td.actions button { margin-left: 6px; }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; background: var(--bg3); }
+.pill.Protected { color: var(--ok); } .pill.Locked { color: var(--bad); } .pill.NeedsUpdate { color: var(--warn); }
+.audit { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.audit li { display: flex; gap: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.audit time { color: var(--dim); flex: none; width: 14em; }
+.error { color: var(--bad); min-height: 1.2em; margin: 0; }
+footer { text-align: center; color: var(--dim); font-size: 13px; padding: 0 16px 32px; }
+@media (max-width: 600px) { .audit li { flex-direction: column; gap: 0; } }

@@ -1,3 +1,4 @@
 /build/
 /kernel/target/
 /user/target/
+__pycache__/

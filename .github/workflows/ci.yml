@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   build-and-boot:
+    name: Rust kernel (boots in QEMU)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -30,3 +31,29 @@ jobs:
 
       - name: Boot in QEMU and run the self-tests (BIOS and UEFI)
         run: make test
+
+  linux-parts:
+    name: C++ ledger, Python desktop tool, website links
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/tazuvi.py test ledger desktop website --strict
+
+  console:
+    name: C# Tazuvi Console
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: python3 tools/tazuvi.py test console --strict
+
+  phone:
+    name: Swift Tazuvi Phone core
+    runs-on: ubuntu-24.04
+    container: swift:6.0.3-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift build --package-path phone
+      - run: swift test --package-path phone

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Tazuvi Console: manage a business's Tazuvi devices from a server the
+       business runs itself. No outside packages, no telemetry. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyName>tazuvi-console</AssemblyName>
+    <RootNamespace>Tazuvi.Console</RootNamespace>
+  </PropertyGroup>
+
+</Project>
