@@ -1,10 +1,10 @@
-<a href="https://claude.ai/artifact/AY5AgGiHfAevviat6bxjme"><img src="docs/readme/hero.jpg" width="100%" alt="Tazuvi. Open source, privacy first. Your devices should answer to you."></a>
+<a href="https://xxpacificxx.github.io/tazuvi/"><img src="docs/readme/hero.jpg" width="100%" alt="Tazuvi. Open source, privacy first. Your devices should answer to you."></a>
 
 <p align="center">
-  <a href="https://claude.ai/artifact/AY5AgGiHfAevviat6bxjme"><b>Website</b></a> &nbsp;·&nbsp;
+  <a href="https://xxpacificxx.github.io/tazuvi/"><b>Website</b></a> &nbsp;·&nbsp;
   <a href="docs/ROADMAP.md"><b>Roadmap</b></a> &nbsp;·&nbsp;
   <a href="#build-it-yourself"><b>Build it yourself</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/XxPacificxX/tazuvi/security/advisories/new"><b>Report a security issue</b></a>
+  <a href="https://xxpacificxx.github.io/tazuvi/security.html#report"><b>Report a security issue</b></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@ concepts in development.
 
 A tiny, memory-safe Rust kernel with every driver and app in its own sandbox.
 Apps reach only what you hand them.
-**[Explore Tazuvi OS](https://claude.ai/artifact/AY5AgGiHfAevviat6bxjme)**
+**[Explore Tazuvi OS](https://xxpacificxx.github.io/tazuvi/os.html)**
 
 <br>
 
@@ -32,7 +32,7 @@ Apps reach only what you hand them.
 
 Three switches on the side physically cut the camera, the microphone and every
 radio. No software can turn them back on.
-**[See the phone](https://claude.ai/artifact/AY5AgGiHfAevviat6bxjme)**
+**[See the phone](https://xxpacificxx.github.io/tazuvi/devices.html#phone)**
 
 <br>
 
@@ -40,7 +40,7 @@ radio. No software can turn them back on.
 
 A laptop and a desk computer with open firmware, a webcam shutter, a mic
 switch and a boot chain that checks itself.
-**[See the computers](https://claude.ai/artifact/AY5AgGiHfAevviat6bxjme)**
+**[See the computers](https://xxpacificxx.github.io/tazuvi/devices.html#book)**
 
 <br>
 
@@ -48,7 +48,7 @@ switch and a boot chain that checks itself.
 
 Clinics, law offices and shops run their whole fleet from a console they host
 themselves. The software is free. Support and hardware are what we sell.
-**[For business](https://claude.ai/artifact/AY5AgGiHfAevviat6bxjme)**
+**[For business](https://xxpacificxx.github.io/tazuvi/business.html)**
 
 <br>
 
@@ -70,7 +70,7 @@ self-tests before it is accepted.
 
 Nothing is collected by default, every line of code is public, and we earn our
 living from service, never from you.
-**[Read the promise](https://claude.ai/artifact/AY5AgGiHfAevviat6bxjme)**
+**[Read the promise](https://xxpacificxx.github.io/tazuvi/security.html)**
 
 <br>
 
