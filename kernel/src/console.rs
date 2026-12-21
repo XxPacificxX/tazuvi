@@ -54,6 +54,14 @@ impl Console {
         self.clear();
     }
 
+    /// Follows the framebuffer to a new virtual address after the kernel
+    /// moves its direct map of physical memory from `old` to `new`.
+    pub fn move_framebuffer(&mut self, old: u64, new: u64) {
+        if !self.base.is_null() {
+            self.base = (self.base as u64 - old + new) as *mut u32;
+        }
+    }
+
     pub fn set_color(&mut self, color: u32) {
         self.color = color;
     }

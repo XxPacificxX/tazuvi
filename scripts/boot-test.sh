@@ -45,13 +45,19 @@ for case in "${CASES[@]}"; do
         echo "SKIP: $name (uefi): no OVMF firmware at $OVMF"
     fi
 done
-# KASLR: every boot should load the kernel somewhere else.
-distinct=$(grep -ho "Kernel loaded at 0x[0-9a-f]*" build/serial-*-*.log | sort -u | wc -l)
+# Address randomization: every boot should put the kernel and its memory
+# map somewhere else.
 runs=$(ls build/serial-*-*.log | wc -l)
-if [ "$runs" -gt 1 ] && [ "$distinct" -lt 2 ]; then
-    echo "FAIL: kaslr: the kernel loaded at the same address in all $runs boots"
-    failed=1
-else
-    echo "PASS: kaslr: $distinct different kernel addresses in $runs boots"
-fi
+check_random() {
+    local what="$1" pattern="$2" distinct
+    distinct=$(grep -ho "$pattern 0x[0-9a-f]*" build/serial-*-*.log | sort -u | wc -l)
+    if [ "$runs" -gt 1 ] && [ "$distinct" -lt 2 ]; then
+        echo "FAIL: random $what: the same address in all $runs boots"
+        failed=1
+    else
+        echo "PASS: random $what: $distinct different addresses in $runs boots"
+    fi
+}
+check_random "kernel address" "Kernel loaded at"
+check_random "memory map address" "memory map at"
 exit $failed

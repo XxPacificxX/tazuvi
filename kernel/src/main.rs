@@ -147,6 +147,69 @@ const TRAP_STACK_PAGES: u64 = 16; // 64 KiB
 static TRAP_STACK_TOP: AtomicU64 = AtomicU64::new(0);
 static TEST_MODE: AtomicBool = AtomicBool::new(false);
 
+/// Where the kernel's own direct map of physical memory starts. Chosen at
+/// random on every boot, so an attacker can't guess where any physical
+/// page is visible to the kernel.
+static DIRECT_MAP: AtomicU64 = AtomicU64::new(0);
+/// Where the bootloader's direct map was, for the self-tests.
+static BOOT_MAP: AtomicU64 = AtomicU64::new(0);
+/// The lowest address the direct map may start at: the start of the
+/// kernel half of the address space.
+const DIRECT_MAP_LOWEST: u64 = 0xFFFF_8000_0000_0000;
+const GIB: u64 = 1 << 30;
+
+/// Facts copied out of the bootloader's memory before its direct map is
+/// switched off: boot flags from the command line, and where the kernel's
+/// code sits in physical memory.
+static BOOT_FLAGS: AtomicU64 = AtomicU64::new(0);
+static KERNEL_PHYS_OFFSET: AtomicU64 = AtomicU64::new(0);
+const FLAG_TEST_EXIT: u64 = 1 << 0;
+const FLAG_TEST_STACK_OVERFLOW: u64 = 1 << 1;
+const FLAG_TEST_SHELL: u64 = 1 << 2;
+
+fn boot_flag(flag: u64) -> bool {
+    BOOT_FLAGS.load(Ordering::Relaxed) & flag != 0
+}
+
+fn save_boot_facts() {
+    let cmdline = CMDLINE.response().map(|r| r.cmdline()).unwrap_or("");
+    let mut flags = 0;
+    for arg in cmdline.split_whitespace() {
+        flags |= match arg {
+            "test-exit" => FLAG_TEST_EXIT,
+            "test-stack-overflow" => FLAG_TEST_STACK_OVERFLOW,
+            "test-shell" => FLAG_TEST_SHELL,
+            _ => 0,
+        };
+    }
+    BOOT_FLAGS.store(flags, Ordering::Relaxed);
+    if let Some(kernel) = KERNEL_ADDRESS.response() {
+        KERNEL_PHYS_OFFSET.store(
+            kernel.virtual_base.wrapping_sub(kernel.physical_base),
+            Ordering::Relaxed,
+        );
+    }
+}
+
+/// Picks a random, 1 GiB aligned start for a direct map of `size` bytes.
+/// It ends below the kernel stacks and shares no top-level page table
+/// entry with the bootloader's direct map at `boot`, so nothing from the
+/// bootloader's layout carries over.
+fn random_direct_map_base(boot: u64, size: u64) -> u64 {
+    let size = memory::align_up(size.max(1), GIB);
+    let slots = (KERNEL_STACK_GUARD - DIRECT_MAP_LOWEST - size) / GIB + 1;
+    let top_level = |address: u64| (address >> 39) & 511;
+    for _ in 0..64 {
+        let base = DIRECT_MAP_LOWEST + (cpu::random_u64() % slots) * GIB;
+        let clash = top_level(base) <= top_level(boot + size - 1)
+            && top_level(boot) <= top_level(base + size - 1);
+        if !clash {
+            return base;
+        }
+    }
+    panic!("no room for a randomized direct map");
+}
+
 // User programs built by build.rs and shipped inside the kernel for now.
 static ECHO: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/echo"));
 static PINGER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/pinger"));
@@ -160,14 +223,16 @@ static mut EARLY_FAULT_STACK: [u8; 16384] = [0; 16384];
 
 static KERNEL_SPACE: SpinLock<Option<AddressSpace>> = SpinLock::new(None);
 
-/// Builds the kernel's page tables with strict permissions and switches to
-/// them. Returns the new kernel stack top and the double-fault stack top.
-fn setup_memory() -> (u64, u64) {
-    let hhdm = HHDM
+/// Builds the kernel's page tables with strict permissions. Returns the
+/// tables' root, the new kernel stack top and the double-fault stack top.
+/// The caller switches to the tables and the stack together, because the
+/// current stack is only reachable through the bootloader's direct map.
+fn setup_memory() -> (u64, u64, u64) {
+    let boot_map = HHDM
         .response()
         .expect("bootloader gave no direct map")
         .offset;
-    memory::set_hhdm(hhdm);
+    memory::set_hhdm(boot_map);
     let memmap = MEMORY_MAP
         .response()
         .expect("bootloader gave no memory map");
@@ -208,7 +273,16 @@ fn setup_memory() -> (u64, u64) {
         space.map_range(start, to_phys(start), stop - start, flags, false);
     }
 
-    // 2. The direct map of physical memory: never executable.
+    // 2. The direct map of physical memory, at a random address: never
+    //    executable.
+    let highest = memmap
+        .entries()
+        .iter()
+        .map(|e| e.base + e.length)
+        .max()
+        .unwrap_or(0);
+    let direct = random_direct_map_base(boot_map, highest);
+    DIRECT_MAP.store(direct, Ordering::Relaxed);
     for entry in memmap.entries() {
         let (base, stop) = paging::page_range(entry.base, entry.base + entry.length);
         let flags = match entry.type_ {
@@ -222,21 +296,10 @@ fn setup_memory() -> (u64, u64) {
             _ => continue,
         };
         let huge = entry.type_ != MEMMAP_FRAMEBUFFER;
-        space.map_range(hhdm + base, base, stop - base, flags, huge);
+        space.map_range(direct + base, base, stop - base, flags, huge);
     }
 
-    // 3. Stacks with guard pages, in a region the randomized direct map
-    //    must never reach.
-    let highest = memmap
-        .entries()
-        .iter()
-        .map(|e| e.base + e.length)
-        .max()
-        .unwrap_or(0);
-    assert!(
-        hhdm + highest <= KERNEL_STACK_GUARD,
-        "direct map overlaps the kernel stack region"
-    );
+    // 3. Stacks with guard pages, in a region the direct map never reaches.
     let stack_top = paging::map_stack(&mut space, KERNEL_STACK_GUARD, KERNEL_STACK_PAGES);
     let fault_top = paging::map_stack(
         &mut space,
@@ -253,14 +316,9 @@ fn setup_memory() -> (u64, u64) {
     );
     TRAP_STACK_TOP.store(trap_top, Ordering::Relaxed);
 
-    // SAFETY: the new tables map the kernel image, all RAM the kernel uses
-    // (including the current boot stack, which is in bootloader memory) and
-    // the framebuffer.
-    unsafe {
-        space.activate();
-    }
+    let root = space.root();
     *KERNEL_SPACE.lock() = Some(space);
-    (stack_top, fault_top)
+    (root, stack_top, fault_top)
 }
 
 /// Switches back to the kernel's own page tables.
@@ -317,24 +375,22 @@ extern "C" fn kmain() -> ! {
         kprintln!("Booted by {} {}", info.name(), info.version());
     }
 
-    if let (Some(kernel), Some(hhdm)) = (KERNEL_ADDRESS.response(), HHDM.response()) {
-        kprintln!(
-            "Kernel loaded at {:#x}, memory map at {:#x}",
-            kernel.virtual_base,
-            hhdm.offset
-        );
-    }
-
-    let (stack_top, fault_top) = setup_memory();
+    save_boot_facts();
+    let (root, stack_top, fault_top) = setup_memory();
     gdt::set_double_fault_stack(fault_top);
 
-    // SAFETY: switch to the guarded kernel stack and never come back.
+    // SAFETY: switch to the kernel's own page tables and guarded stack in
+    // one step and never come back. The new tables don't map the
+    // bootloader's direct map, where the current stack lives, so nothing
+    // may touch the stack in between.
     unsafe {
         core::arch::asm!(
+            "mov cr3, {root}",
             "mov rsp, {stack}",
             "xor ebp, ebp",
             "call {next}",
             "ud2",
+            root = in(reg) root,
             stack = in(reg) stack_top,
             next = sym kmain_on_kernel_stack,
             options(noreturn),
@@ -342,8 +398,21 @@ extern "C" fn kmain() -> ! {
     }
 }
 
-/// The rest of boot, running on the kernel's own guarded stack.
+/// The rest of boot, running on the kernel's own page tables and guarded
+/// stack. The bootloader's memory is no longer reachable from here.
 extern "C" fn kmain_on_kernel_stack() -> ! {
+    let boot_map = memory::hhdm();
+    BOOT_MAP.store(boot_map, Ordering::Relaxed);
+    let direct = DIRECT_MAP.load(Ordering::Relaxed);
+    memory::set_hhdm(direct);
+    cpu::flush_global_tlb();
+    CONSOLE.lock().move_framebuffer(boot_map, direct);
+    kprintln!(
+        "Kernel loaded at {:#x}, memory map at {:#x}",
+        // SAFETY: a linker symbol; we only take its address.
+        unsafe { symbol(&__kernel_start) },
+        direct
+    );
     let (total, used) = frames::stats();
     kprintln!(
         "Memory: {} MiB free, {} KiB used by the kernel",
@@ -361,20 +430,17 @@ extern "C" fn kmain_on_kernel_stack() -> ! {
     status("Hide CPU tables from apps (UMIP)", p.umip);
     kprintln!();
 
-    let cmdline = CMDLINE.response().map(|r| r.cmdline()).unwrap_or("");
-    let has = |flag: &str| cmdline.split_whitespace().any(|arg| arg == flag);
-
-    if has("test-exit") {
+    if boot_flag(FLAG_TEST_EXIT) {
         let space_guard = KERNEL_SPACE.lock();
         let space = space_guard.as_ref().unwrap();
-        let kernel = KERNEL_ADDRESS.response().unwrap();
         // SAFETY: linker symbols; we only take their addresses.
         let (text, rodata) = unsafe { (symbol(&__text_start), symbol(&__rodata_start)) };
         let layout = selftest::KernelLayout {
             text,
             rodata,
-            text_phys: text - kernel.virtual_base + kernel.physical_base,
+            text_phys: text.wrapping_sub(KERNEL_PHYS_OFFSET.load(Ordering::Relaxed)),
             stack_guard: KERNEL_STACK_GUARD,
+            boot_map: BOOT_MAP.load(Ordering::Relaxed),
         };
         let passed = selftest::run(space, &layout);
         drop(space_guard);
@@ -382,12 +448,12 @@ extern "C" fn kmain_on_kernel_stack() -> ! {
         if !passed {
             selftest::finish(false);
         }
-        if has("test-stack-overflow") {
+        if boot_flag(FLAG_TEST_STACK_OVERFLOW) {
             selftest::overflow_stack();
         }
     }
 
-    TEST_MODE.store(has("test-exit"), Ordering::Relaxed);
+    TEST_MODE.store(boot_flag(FLAG_TEST_EXIT), Ordering::Relaxed);
     start_programs();
 }
 
@@ -428,6 +494,14 @@ fn start_programs() -> ! {
     gdt::set_kernel_entry_stack(trap_top);
     syscall::init(trap_top);
 
+    apic::init();
+    if apic::COUNTS_PER_TICK.load(Ordering::Relaxed) != 0 {
+        kprintln!("Timer: {} ticks a second", apic::TICKS_PER_SECOND);
+    } else {
+        kprintln!("Timer: could not be measured, using a rough guess");
+    }
+    kprintln!();
+
     kprintln!("Starting programs:");
     {
         let space = KERNEL_SPACE.lock();
@@ -461,7 +535,6 @@ fn start_programs() -> ! {
             }
         }
     }
-    apic::init();
     process::start();
 }
 
@@ -496,6 +569,10 @@ pub fn after_programs(outcomes: &[Option<process::Outcome>]) -> ! {
         all &= selftest::check(
             "Timer took the CPU back from a busy program",
             process::PREEMPTIONS.load(Ordering::Relaxed) > 0 && ended("pinger") < ended("spinner"),
+        );
+        all &= selftest::check(
+            "Timer measured against the PC's clock chip",
+            apic::COUNTS_PER_TICK.load(Ordering::Relaxed) != 0,
         );
         all &= selftest::check(
             "Busy program was stopped at its CPU time limit",

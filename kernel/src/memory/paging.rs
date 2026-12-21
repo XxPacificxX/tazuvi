@@ -179,6 +179,11 @@ impl AddressSpace {
     /// # Safety
     /// The tables must map everything the running code touches next,
     /// including its own code, stack and data.
+    /// Physical address of the top-level table, as loaded into CR3.
+    pub fn root(&self) -> u64 {
+        self.pml4
+    }
+
     pub unsafe fn activate(&self) {
         // SAFETY: guaranteed by the caller.
         unsafe {
