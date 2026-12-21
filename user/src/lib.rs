@@ -14,6 +14,11 @@ const SYS_CALL: u64 = 2;
 const SYS_RECV: u64 = 3;
 const SYS_REPLY: u64 = 4;
 const SYS_REVOKE: u64 = 6;
+const SYS_READ: u64 = 7;
+const SYS_WRITE: u64 = 8;
+const SYS_PROCESSES: u64 = 9;
+const SYS_UPTIME: u64 = 10;
+const SYS_INSPECT: u64 = 11;
 /// "No slot" for calls where passing a capability is optional.
 const NO_SLOT: u64 = u64::MAX;
 
@@ -111,6 +116,91 @@ pub fn reply_lending(message: &[u8], lend_slot: u64) -> i64 {
 /// Takes back every copy lent out from the capability in `slot`.
 pub fn revoke(slot: u64) -> i64 {
     syscall(SYS_REVOKE, slot, 0, 0, 0, 0)
+}
+
+/// Waits for keys and copies them into `buffer`. Returns how many arrived.
+/// Needs a Console capability in `slot`.
+pub fn read(slot: u64, buffer: &mut [u8]) -> i64 {
+    syscall(
+        SYS_READ,
+        slot,
+        buffer.as_mut_ptr() as u64,
+        buffer.len() as u64,
+        0,
+        0,
+    )
+}
+
+/// Writes text straight to the screen (at most 256 bytes at a time).
+/// Needs a Console capability in `slot`.
+pub fn write(slot: u64, text: &[u8]) -> i64 {
+    let mut written = 0;
+    for chunk in text.chunks(256) {
+        let n = syscall(
+            SYS_WRITE,
+            slot,
+            chunk.as_ptr() as u64,
+            chunk.len() as u64,
+            0,
+            0,
+        );
+        if n < 0 {
+            return n;
+        }
+        written += n;
+    }
+    written
+}
+
+/// Fills `buffer` with a table of running programs. Returns its length.
+/// Needs a SystemInfo capability in `slot`.
+pub fn processes(slot: u64, buffer: &mut [u8]) -> i64 {
+    syscall(
+        SYS_PROCESSES,
+        slot,
+        buffer.as_mut_ptr() as u64,
+        buffer.len() as u64,
+        0,
+        0,
+    )
+}
+
+/// Milliseconds since the system started.
+pub fn uptime_ms() -> u64 {
+    syscall(SYS_UPTIME, 0, 0, 0, 0, 0) as u64
+}
+
+/// What one of this program's own slots holds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Held {
+    Empty,
+    Log,
+    Endpoint { id: u8, send: bool, receive: bool },
+    Console,
+    SystemInfo,
+    Unknown,
+}
+
+/// Looks at a slot. The second value is true if the capability was lent
+/// by another program. Returns None past the last slot.
+pub fn inspect(slot: u64) -> Option<(Held, bool)> {
+    let code = syscall(SYS_INSPECT, slot, 0, 0, 0, 0);
+    if code < 0 {
+        return None;
+    }
+    let held = match code & 0xFF {
+        0 => Held::Empty,
+        1 => Held::Log,
+        2 => Held::Endpoint {
+            id: (code >> 8) as u8,
+            send: (code >> 16) & 1 != 0,
+            receive: (code >> 16) & 2 != 0,
+        },
+        3 => Held::Console,
+        4 => Held::SystemInfo,
+        _ => Held::Unknown,
+    };
+    Some((held, (code >> 24) & 1 != 0))
 }
 
 #[panic_handler]

@@ -16,6 +16,7 @@
 //! A timer interrupt lets the kernel take the CPU back from any program, and
 //! a program can be given a CPU time limit.
 
+use core::fmt::Write;
 use core::sync::atomic::{AtomicU64, Ordering};
 
 use crate::gdt::{USER_CODE, USER_DATA};
@@ -42,6 +43,14 @@ const SYS_RECV: u64 = 3;
 const SYS_REPLY: u64 = 4;
 const SYS_YIELD: u64 = 5;
 const SYS_REVOKE: u64 = 6;
+const SYS_READ: u64 = 7;
+const SYS_WRITE: u64 = 8;
+const SYS_PROCESSES: u64 = 9;
+const SYS_UPTIME: u64 = 10;
+const SYS_INSPECT: u64 = 11;
+
+/// Largest process report `processes` returns.
+const REPORT_MAX: usize = 1024;
 
 // Errors returned to programs.
 const NO_CAPABILITY: i64 = -1;
@@ -65,6 +74,10 @@ pub enum Capability {
     Log,
     /// May use message endpoint `id` with the given rights.
     Endpoint { id: u8, rights: u8 },
+    /// May read keys and write text straight to the screen.
+    Console,
+    /// May see the list of running programs.
+    SystemInfo,
 }
 
 impl Capability {
@@ -72,6 +85,20 @@ impl Capability {
         match self {
             Capability::Log => "a Log capability",
             Capability::Endpoint { .. } => "an endpoint capability",
+            Capability::Console => "a Console capability",
+            Capability::SystemInfo => "a SystemInfo capability",
+        }
+    }
+
+    /// Packs a capability into a number for `inspect`: kind in the low
+    /// byte (1 Log, 2 Endpoint, 3 Console, 4 SystemInfo), then the endpoint
+    /// id and rights.
+    fn encode(self) -> i64 {
+        match self {
+            Capability::Log => 1,
+            Capability::Endpoint { id, rights } => 2 | (id as i64) << 8 | (rights as i64) << 16,
+            Capability::Console => 3,
+            Capability::SystemInfo => 4,
         }
     }
 }
@@ -101,6 +128,11 @@ pub enum State {
     AwaitingReply {
         server: usize,
         reply: Reply,
+    },
+    /// Waiting in `read` for keys.
+    Reading {
+        buffer: u64,
+        capacity: u64,
     },
     Exited(i64),
     /// Stopped after a crash.
@@ -174,54 +206,74 @@ pub fn spawn(
     tick_limit: Option<u64>,
     kernel: &AddressSpace,
 ) -> Result<usize, &'static str> {
-    let mut space = AddressSpace::new_user(kernel).ok_or("out of memory")?;
-    let entry = crate::elf::load(&mut space, image)?;
-    for i in 0..USER_STACK_PAGES {
-        let frame = frames::alloc().ok_or("out of memory")?;
-        let page = USER_STACK_TOP - (i + 1) * PAGE_SIZE;
-        space.map_4k(page, frame, USER | WRITABLE | NO_EXECUTE);
+    TABLE.lock().spawn(name, image, grants, tick_limit, kernel)
+}
+
+/// A program the kernel starts once the first ones are done.
+pub struct Next {
+    pub name: &'static str,
+    pub image: &'static [u8],
+    pub grants: &'static [(usize, Capability)],
+}
+
+impl Table {
+    fn spawn(
+        &mut self,
+        name: &'static str,
+        image: &[u8],
+        grants: &[(usize, Capability)],
+        tick_limit: Option<u64>,
+        kernel: &AddressSpace,
+    ) -> Result<usize, &'static str> {
+        let mut space = AddressSpace::new_user(kernel).ok_or("out of memory")?;
+        let entry = crate::elf::load(&mut space, image)?;
+        for i in 0..USER_STACK_PAGES {
+            let frame = frames::alloc().ok_or("out of memory")?;
+            let page = USER_STACK_TOP - (i + 1) * PAGE_SIZE;
+            space.map_4k(page, frame, USER | WRITABLE | NO_EXECUTE);
+        }
+        let mut caps = [None; SLOTS];
+        for &(slot, cap) in grants {
+            caps[slot] = Some(Slot { cap, origin: None });
+        }
+        let context = TrapFrame {
+            rip: entry,
+            cs: USER_CODE as u64,
+            rflags: FLAGS_ALWAYS,
+            rsp: USER_STACK_TOP,
+            ss: USER_DATA as u64,
+            ..TrapFrame::default()
+        };
+        let t = self;
+        let pid = t
+            .procs
+            .iter()
+            .position(Option::is_none)
+            .ok_or("process table full")?;
+        t.procs[pid] = Some(Process {
+            name,
+            space: Some(space),
+            context,
+            state: State::Ready,
+            caps,
+            reply_to: None,
+            message: [0; MAX_MESSAGE],
+            message_len: 0,
+            ticks: 0,
+            tick_limit,
+            ended: 0,
+        });
+        let limit = if tick_limit.is_some() {
+            " (time limited)"
+        } else {
+            ""
+        };
+        kprintln!(
+            "[kernel] started {name} (process {pid}) with {} capabilities{limit}",
+            grants.len()
+        );
+        Ok(pid)
     }
-    let mut caps = [None; SLOTS];
-    for &(slot, cap) in grants {
-        caps[slot] = Some(Slot { cap, origin: None });
-    }
-    let context = TrapFrame {
-        rip: entry,
-        cs: USER_CODE as u64,
-        rflags: FLAGS_ALWAYS,
-        rsp: USER_STACK_TOP,
-        ss: USER_DATA as u64,
-        ..TrapFrame::default()
-    };
-    let mut t = TABLE.lock();
-    let pid = t
-        .procs
-        .iter()
-        .position(Option::is_none)
-        .ok_or("process table full")?;
-    t.procs[pid] = Some(Process {
-        name,
-        space: Some(space),
-        context,
-        state: State::Ready,
-        caps,
-        reply_to: None,
-        message: [0; MAX_MESSAGE],
-        message_len: 0,
-        ticks: 0,
-        tick_limit,
-        ended: 0,
-    });
-    let limit = if tick_limit.is_some() {
-        " (time limited)"
-    } else {
-        ""
-    };
-    kprintln!(
-        "[kernel] started {name} (process {pid}) with {} capabilities{limit}",
-        grants.len()
-    );
-    Ok(pid)
 }
 
 /// Starts running user programs. Never returns.
@@ -265,6 +317,17 @@ pub fn syscall(frame: &mut TrapFrame) {
             t.schedule(frame, true);
         }
         SYS_REVOKE => frame.rax = t.sys_revoke(cur, a) as u64,
+        SYS_READ => t.sys_read(frame, cur, a, b, c),
+        SYS_WRITE => frame.rax = t.sys_write(cur, a, b, c) as u64,
+        SYS_PROCESSES => frame.rax = t.sys_processes(cur, a, b, c) as u64,
+        SYS_UPTIME => frame.rax = crate::apic::uptime_ms(),
+        SYS_INSPECT => {
+            frame.rax = match t.proc(cur).caps.get(a as usize) {
+                None => NO_CAPABILITY,
+                Some(None) => 0,
+                Some(Some(slot)) => slot.cap.encode() | (slot.origin.is_some() as i64) << 24,
+            } as u64
+        }
         _ => {
             let name = t.proc(cur).name;
             audit(name, "made an unknown system call");
@@ -277,6 +340,7 @@ pub fn syscall(frame: &mut TrapFrame) {
 /// it if it went over its limit, and let the next program run.
 pub fn timer_tick(frame: &mut TrapFrame) {
     let mut t = TABLE.lock();
+    t.deliver_input();
     let cur = t.current;
     let p = t.proc(cur);
     p.ticks += 1;
@@ -337,6 +401,39 @@ impl Table {
             let cur = self.current;
             self.proc(cur).context = frame.clone();
         }
+        loop {
+            if self.run_next_ready(frame) {
+                return;
+            }
+            if self
+                .procs
+                .iter()
+                .flatten()
+                .any(|p| matches!(p.state, State::Reading { .. }))
+            {
+                self.wait_for_input();
+                continue;
+            }
+            let next = self.report_done();
+            let started = next.and_then(|next| {
+                let space = crate::KERNEL_SPACE.lock();
+                self.spawn(
+                    next.name,
+                    next.image,
+                    next.grants,
+                    None,
+                    space.as_ref().unwrap(),
+                )
+                .ok()
+            });
+            if started.is_none() {
+                crate::halt_after_programs();
+            }
+        }
+    }
+
+    /// Loads the next ready program after the current one into `frame`.
+    fn run_next_ready(&mut self, frame: &mut TrapFrame) -> bool {
         for step in 1..=MAX_PROCESSES {
             let pid = (self.current + step) % MAX_PROCESSES;
             let Some(p) = self.procs[pid].as_ref() else {
@@ -353,8 +450,53 @@ impl Table {
             // SAFETY: a process's tables map the shared kernel half.
             unsafe { p.space.as_ref().unwrap().activate() };
             self.current = pid;
-            return;
+            return true;
         }
+        false
+    }
+
+    /// Nothing can run until a key arrives: sleep until the next timer
+    /// tick, check for input, and repeat.
+    fn wait_for_input(&mut self) {
+        crate::activate_kernel_space();
+        loop {
+            crate::input::poll();
+            if self.deliver_input() {
+                return;
+            }
+            // SAFETY: only the timer interrupts us here. Its handler takes no
+            // locks when it interrupts the kernel, so holding the table is safe.
+            unsafe { core::arch::asm!("sti", "hlt", "cli", options(nomem, nostack)) };
+        }
+    }
+
+    /// Hands queued keys to a program waiting in `read`. Returns true if a
+    /// program was woken.
+    fn deliver_input(&mut self) -> bool {
+        if !crate::input::available() {
+            return false;
+        }
+        for p in self.procs.iter_mut().flatten() {
+            let State::Reading { buffer, capacity } = p.state else {
+                continue;
+            };
+            let mut bytes = [0u8; MAX_MESSAGE];
+            let want = (capacity as usize).min(MAX_MESSAGE);
+            let n = crate::input::take(&mut bytes[..want]);
+            let space = p.space.as_ref().unwrap();
+            p.context.rax = match copy_to_user(space, buffer, &bytes[..n]) {
+                Ok(()) => n as u64,
+                Err(()) => BAD_ADDRESS as u64,
+            };
+            p.state = State::Ready;
+            return true;
+        }
+        false
+    }
+
+    /// Every program has finished or is waiting for a message. Reports
+    /// this and asks what to start next.
+    fn report_done(&mut self) -> Option<Next> {
         let idle = self
             .procs
             .iter()
@@ -370,7 +512,7 @@ impl Table {
                 ended: p.ended,
             });
         }
-        crate::after_programs(&outcomes);
+        crate::after_programs(&outcomes)
     }
 
     /// Ends a process, frees its memory and wakes anyone waiting on it.
@@ -653,6 +795,108 @@ impl Table {
         0
     }
 
+    fn console(&mut self, pid: usize, slot: u64, what: &str) -> Result<(), i64> {
+        if self.cap(pid, slot) == Some(Capability::Console) {
+            return Ok(());
+        }
+        audit(self.proc(pid).name, what);
+        Err(NO_CAPABILITY)
+    }
+
+    /// Waits for keys, then copies up to `capacity` of them to `buffer`.
+    fn sys_read(
+        &mut self,
+        frame: &mut TrapFrame,
+        cur: usize,
+        slot: u64,
+        buffer: u64,
+        capacity: u64,
+    ) {
+        let refused = "read refused: it holds no Console capability in that slot";
+        if let Err(code) = self.console(cur, slot, refused) {
+            frame.rax = code as u64;
+            return;
+        }
+        if capacity == 0 {
+            frame.rax = 0;
+            return;
+        }
+        self.proc(cur).state = State::Reading { buffer, capacity };
+        if self.deliver_input() {
+            // Keys were already waiting: carry on at once.
+            let p = self.proc(cur);
+            frame.rax = p.context.rax;
+            return;
+        }
+        self.schedule(frame, true);
+    }
+
+    /// Writes text straight to the screen and serial port.
+    fn sys_write(&mut self, cur: usize, slot: u64, ptr: u64, len: u64) -> i64 {
+        let refused = "write refused: it holds no Console capability in that slot";
+        if let Err(code) = self.console(cur, slot, refused) {
+            return code;
+        }
+        if len as usize > MAX_MESSAGE {
+            return TOO_LONG;
+        }
+        let mut buffer = [0u8; MAX_MESSAGE];
+        let text = &mut buffer[..len as usize];
+        if copy_from_user(self.proc(cur).space.as_ref().unwrap(), ptr, text).is_err() {
+            return BAD_ADDRESS;
+        }
+        // Printable text, new lines, backspace and clear screen only: no
+        // escape codes that could take over a terminal on the serial port.
+        for byte in text.iter_mut() {
+            if !matches!(*byte, 0x20..0x7F | b'\n' | b'\r' | 0x08 | 0x0C) {
+                *byte = b'?';
+            }
+        }
+        // SAFETY: every byte is ASCII now.
+        crate::kprint!("{}", unsafe { core::str::from_utf8_unchecked(text) });
+        len as i64
+    }
+
+    /// Writes a table of all programs and what they are doing to `buffer`.
+    fn sys_processes(&mut self, cur: usize, slot: u64, buffer: u64, capacity: u64) -> i64 {
+        if self.cap(cur, slot) != Some(Capability::SystemInfo) {
+            audit(
+                self.proc(cur).name,
+                "process list refused: it holds no SystemInfo capability in that slot",
+            );
+            return NO_CAPABILITY;
+        }
+        let mut report = Report {
+            bytes: [0; REPORT_MAX],
+            len: 0,
+        };
+        for (pid, p) in self.procs.iter().enumerate() {
+            let Some(p) = p else { continue };
+            let held = p.caps.iter().flatten().count();
+            let doing = match p.state {
+                State::Ready if pid == cur => "running (this is you)",
+                State::Ready => "ready to run",
+                State::Receiving { .. } => "waiting for messages",
+                State::Calling { .. } | State::AwaitingReply { .. } => "waiting for a reply",
+                State::Reading { .. } => "waiting for keys",
+                State::Exited(0) => "finished",
+                State::Exited(_) => "finished with an error",
+                State::Killed => "stopped after a crash",
+                State::TimedOut => "stopped at its time limit",
+            };
+            let _ = writeln!(report, "  {pid}  {:<10} {held} caps  {doing}", p.name);
+        }
+        let n = report.len.min(capacity as usize);
+        match copy_to_user(
+            self.proc(cur).space.as_ref().unwrap(),
+            buffer,
+            &report.bytes[..n],
+        ) {
+            Ok(()) => n as i64,
+            Err(()) => BAD_ADDRESS,
+        }
+    }
+
     fn sys_revoke(&mut self, cur: usize, slot: u64) -> i64 {
         if self.cap(cur, slot).is_none() {
             audit(
@@ -672,6 +916,21 @@ impl Table {
 
 /// Copies from a program's memory, checking every page belongs to it.
 /// The kernel reads through its own direct map, so SMAP stays on.
+/// Text built up in kernel memory before it is copied to a program.
+struct Report {
+    bytes: [u8; REPORT_MAX],
+    len: usize,
+}
+
+impl core::fmt::Write for Report {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        let n = s.len().min(REPORT_MAX - self.len);
+        self.bytes[self.len..self.len + n].copy_from_slice(&s.as_bytes()[..n]);
+        self.len += n;
+        Ok(())
+    }
+}
+
 fn copy_from_user(space: &AddressSpace, ptr: u64, out: &mut [u8]) -> Result<(), ()> {
     walk_user(space, ptr, out.len(), false, |phys, offset, n| {
         // SAFETY: `phys` is a user page we just checked, seen through the direct map.

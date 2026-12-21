@@ -312,6 +312,7 @@ extern "C" fn exception_dispatch(frame: &mut TrapFrame) {
     if frame.vector == crate::apic::TIMER_VECTOR as u64 {
         crate::apic::TICKS.fetch_add(1, Ordering::Relaxed);
         crate::apic::end_of_interrupt();
+        crate::input::poll();
         if frame.cs & 3 == 3 {
             crate::process::timer_tick(frame);
         }

@@ -54,6 +54,14 @@ impl Console {
         self.clear();
     }
 
+    /// Follows the framebuffer to a new virtual address after the kernel
+    /// moves its direct map of physical memory from `old` to `new`.
+    pub fn move_framebuffer(&mut self, old: u64, new: u64) {
+        if !self.base.is_null() {
+            self.base = (self.base as u64 - old + new) as *mut u32;
+        }
+    }
+
     pub fn set_color(&mut self, color: u32) {
         self.color = color;
     }
@@ -143,6 +151,11 @@ impl Console {
         }
         match byte {
             b'\n' => self.newline(),
+            b'\r' => self.col = 0,
+            // Backspace: step back one cell; the next character overwrites it.
+            0x08 => self.col = self.col.saturating_sub(1),
+            // Form feed: clear the screen.
+            0x0C => self.clear(),
             byte => {
                 if self.col >= self.columns() {
                     self.newline();

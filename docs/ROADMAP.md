@@ -36,16 +36,26 @@ Each step ends with something that boots and works.
 
 Follow-ups found along the way:
 
-- [ ] Randomize the base of the direct map of physical memory too
-- [ ] Calibrate the timer against a known clock (it currently assumes QEMU's
-      bus speed, so ticks are longer on real hardware)
+- [x] Randomize the base of the direct map of physical memory too: the
+      kernel builds its own direct map at a random 1 GiB aligned address
+      and never maps the bootloader's one
+- [x] Calibrate the timer against a known clock: the APIC timer is measured
+      against the PIT at boot and ticks 100 times a second
 
-## Step 3: Make it usable
+## Step 3: Make it usable (in progress)
 
-- First user-space programs and a simple shell
-- Drivers for keyboard, disk and network, each in its own sandbox
-- Encrypted file system, with keys tied to the user's password
-- Secure boot chain so the device refuses to run tampered code
+- [x] Keyboard and serial input, queued for programs that hold a Console
+      capability (polled on each timer tick for now)
+- [x] A shell, `shell`, started once the demo programs finish. It holds only
+      Console, send-to-echo and SystemInfo capabilities, and its `log`
+      command shows the kernel refusing a permission it was never given
+- [x] Boot test that types commands into the shell and checks the answers
+- [ ] Interrupt routing (I/O APIC) so drivers get interrupts instead of
+      the kernel polling
+- [ ] Drivers for keyboard, disk and network, each in its own sandbox, with
+      capabilities for exactly the I/O ports, memory and interrupts they need
+- [ ] Encrypted file system, with keys tied to the user's password
+- [ ] Secure boot chain so the device refuses to run tampered code
 
 ## Step 4: Run on real devices
 

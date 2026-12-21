@@ -44,6 +44,8 @@ pub struct KernelLayout {
     pub rodata: u64,
     pub text_phys: u64,
     pub stack_guard: u64,
+    /// Where the bootloader's direct map of physical memory was.
+    pub boot_map: u64,
 }
 
 pub fn check(name: &str, ok: bool) -> bool {
@@ -96,6 +98,11 @@ pub fn run(space: &AddressSpace, layout: &KernelLayout) -> bool {
     all &= check(
         "Free memory cannot run as code",
         free_memory_not_executable(),
+    );
+    all &= check(
+        "Bootloader's memory map is switched off",
+        space.flags_of(layout.boot_map + layout.text_phys).is_none()
+            && !can_write((layout.boot_map + layout.text_phys) as *mut u8, text_byte),
     );
     all &= check(
         "Kernel stack has an unmapped guard page",

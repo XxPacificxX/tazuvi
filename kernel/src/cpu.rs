@@ -25,6 +25,44 @@ pub unsafe fn inb(port: u16) -> u8 {
     value
 }
 
+/// A random 64-bit number from the CPU's hardware generator (RDRAND). On
+/// CPUs without one, falls back to a weaker number mixed from the
+/// time-stamp counter.
+pub fn random_u64() -> u64 {
+    if __cpuid_count(1, 0).ecx & (1 << 30) != 0 {
+        for _ in 0..32 {
+            let (value, ok): (u64, u8);
+            // SAFETY: RDRAND exists (checked above) and only writes registers.
+            unsafe {
+                asm!("rdrand {v}", "setc {ok}", v = out(reg) value, ok = out(reg_byte) ok, options(nomem, nostack))
+            };
+            if ok != 0 {
+                return value;
+            }
+        }
+    }
+    // SAFETY: RDTSC only reads the time-stamp counter.
+    let mut z = unsafe { core::arch::x86_64::_rdtsc() }.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// Drops every cached address translation, including "global" ones that
+/// survive a page table switch, by turning global pages off and on.
+pub fn flush_global_tlb() {
+    const PGE: u64 = 1 << 7;
+    // SAFETY: toggling CR4.PGE only flushes the TLB; no other state changes.
+    unsafe {
+        let cr4: u64;
+        asm!("mov {}, cr4", out(reg) cr4, options(nomem, nostack, preserves_flags));
+        if cr4 & PGE != 0 {
+            asm!("mov cr4, {}", in(reg) cr4 & !PGE, options(nostack, preserves_flags));
+            asm!("mov cr4, {}", in(reg) cr4, options(nostack, preserves_flags));
+        }
+    }
+}
+
 /// Stops the CPU forever.
 pub fn halt_forever() -> ! {
     loop {
