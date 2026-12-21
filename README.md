@@ -52,15 +52,17 @@ themselves. The software is free. Support and hardware are what we sell.
 
 <br>
 
-<img src="docs/readme/boot.jpg" width="100%" alt="Live today. It already boots. The real Tazuvi kernel running six programs, one of them hostile.">
+<img src="docs/readme/boot.jpg" width="100%" alt="Live today. It already boots. The Tazuvi shell listing its three permissions, the running programs, and the kernel refusing it the system log.">
 
-Steps one and two of the [roadmap](docs/ROADMAP.md) are done. The real Tazuvi
-kernel boots on x86 PCs (legacy BIOS and UEFI) at a random address, turns on
-the processor's defences and runs on its own strict page tables. It starts
-programs in isolated memory, shares the CPU between them with a timer, and
-lets them act only through permissions that can be lent and taken back. Every
-change is booted automatically and must pass its self-tests before it is
-accepted. **[See the full boot screen](docs/secure-core.png)**
+Steps one and two of the [roadmap](docs/ROADMAP.md) are done and step three
+has begun. The real Tazuvi kernel boots on x86 PCs (legacy BIOS and UEFI),
+places itself and its map of memory at random addresses, turns on the
+processor's defences and runs on its own strict page tables. Programs live in
+isolated memory, share the CPU through a timer, and act only through
+permissions that can be lent and taken back. Then a shell starts and you can
+type commands. Every change is booted automatically and must pass its
+self-tests before it is accepted.
+**[See the full boot screen](docs/secure-core.png)**
 
 <br>
 
@@ -94,6 +96,22 @@ make test   # boot without a screen and run the self-tests (BIOS and UEFI)
 The bootable image is written to `build/os.iso`. You can also write it to a USB
 stick and boot a real PC from it.
 
+### Try the shell
+
+Once the demo programs finish, the shell starts. Type in the QEMU window or
+in the terminal you ran `make run` from:
+
+| Command | What it does |
+| --- | --- |
+| `help` | Lists the commands |
+| `caps` | Shows the three permissions the shell holds |
+| `ps` | Lists every program and what it is doing |
+| `echo <text>` | Sends your text to the echo service, which shouts it back |
+| `uptime` | Time since the system started |
+| `log <text>` | Tries to write to the system log, which the shell was never allowed to do |
+| `clear` | Clears the screen |
+| `exit` | Closes the shell |
+
 ## Design principles
 
 - **Memory-safe language.** Rust rules out the memory bugs behind most
@@ -119,7 +137,7 @@ a reply, and **revoke** it later. Lent copies also stop working when the
 program that lent them ends.
 
 <details>
-<summary><b>The six demo programs that run at boot</b></summary>
+<summary><b>The programs that run at boot</b></summary>
 
 | Program | Capabilities | What happens |
 | --- | --- | --- |
@@ -129,6 +147,7 @@ program that lent them ends.
 | `intruder` | none | Every request is refused; reading kernel memory crashes only itself |
 | `keeper` | Log, receive on the keeper endpoint, a Log capability to lend | Lends a Log capability on request and takes it back when told |
 | `guest` | send to the keeper endpoint | Refused, borrows Log, writes, is refused again after the keeper revokes it |
+| `shell` | Console, send to the echo endpoint, SystemInfo | Starts after the others finish and runs your commands |
 
 </details>
 
@@ -147,6 +166,11 @@ program that lent them ends.
 | 4 | `reply(message, len, lend_slot)` | a message received with `recv`; `lend_slot` is a capability to lend, or `-1` |
 | 5 | `yield()` | nothing |
 | 6 | `revoke(slot)` | a capability in `slot`; takes back every copy lent from it |
+| 7 | `read(slot, buffer, len)` | Console capability; waits for keys |
+| 8 | `write(slot, text, len)` | Console capability; plain text only, no escape codes |
+| 9 | `processes(slot, buffer, len)` | SystemInfo capability; a text table of programs |
+| 10 | `uptime()` | nothing; milliseconds since boot |
+| 11 | `inspect(slot)` | nothing; what one of the caller's own slots holds |
 
 </details>
 

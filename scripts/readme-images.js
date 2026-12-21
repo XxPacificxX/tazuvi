@@ -7,7 +7,7 @@ const path = require("path");
 const root = path.resolve(__dirname, "..");
 const site = "file://" + path.join(root, "website", "index.html");
 const out = path.join(root, "docs", "readme");
-const bootShot = "file://" + path.join(root, "docs", "secure-core.png");
+const bootShot = "file://" + path.join(root, "docs", "shell.png");
 
 // Keep each panel's label and headline; the README carries the rest as text.
 const textOnly = `footer { display: none !important; }
@@ -37,7 +37,7 @@ const jpg = { type: "jpeg", quality: 90 };
     ["os", "os.jpg", jpg], ["phone", "phone.jpg", jpg], ["computers", "computers.jpg", jpg],
     ["business", "business.jpg", jpg], ["promise", "promise.jpg", jpg],
   ]);
-  // The boot panel shows the latest boot screenshot instead of the first one.
+  // The boot panel shows the shell instead of the website's boot screen.
   await shoot(1200, 600, 2, textOnly + noHeader +
     `.shot { height: auto !important; left: 66% !important; top: 46% !important; width: 600px !important; }`,
     [["boot", "boot.jpg", { type: "jpeg", quality: 92 }]],

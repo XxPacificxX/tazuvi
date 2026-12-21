@@ -13,6 +13,7 @@ mod console;
 mod cpu;
 mod elf;
 mod gdt;
+mod input;
 mod interrupts;
 mod memory;
 mod process;
@@ -146,6 +147,8 @@ const TRAP_STACK_PAGES: u64 = 16; // 64 KiB
 
 static TRAP_STACK_TOP: AtomicU64 = AtomicU64::new(0);
 static TEST_MODE: AtomicBool = AtomicBool::new(false);
+/// Set once the demo programs are done and the shell has been started.
+static SHELL_STARTED: AtomicBool = AtomicBool::new(false);
 
 /// Where the kernel's own direct map of physical memory starts. Chosen at
 /// random on every boot, so an attacker can't guess where any physical
@@ -217,11 +220,12 @@ static INTRUDER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/intrude
 static SPINNER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/spinner"));
 static KEEPER: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/keeper"));
 static GUEST: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/guest"));
+static SHELL: &[u8] = include_bytes!(concat!(env!("USER_PROGRAMS"), "/shell"));
 
 /// Temporary emergency stack used until our own page tables are live.
 static mut EARLY_FAULT_STACK: [u8; 16384] = [0; 16384];
 
-static KERNEL_SPACE: SpinLock<Option<AddressSpace>> = SpinLock::new(None);
+pub static KERNEL_SPACE: SpinLock<Option<AddressSpace>> = SpinLock::new(None);
 
 /// Builds the kernel's page tables with strict permissions. Returns the
 /// tables' root, the new kernel stack top and the double-fault stack top.
@@ -476,6 +480,14 @@ const KEEPER_TX: process::Capability = process::Capability::Endpoint {
     id: KEEPER_ENDPOINT,
     rights: process::SEND,
 };
+/// The shell may read keys and write to the screen, ask the echo service
+/// to shout, and list programs. Nothing else: not even the system log.
+const SHELL_CAPS: [(usize, process::Capability); 3] = [
+    (0, process::Capability::Console),
+    (1, ECHO_TX),
+    (2, process::Capability::SystemInfo),
+];
+
 /// CPU time limit for the spinner demo, in timer ticks.
 const SPINNER_TICKS: u64 = 25;
 
@@ -538,16 +550,36 @@ fn start_programs() -> ! {
     process::start();
 }
 
-/// Called once no user program can run any more.
-pub fn after_programs(outcomes: &[Option<process::Outcome>]) -> ! {
+/// Called whenever no user program can run any more: first when the demo
+/// programs are done (then the shell starts), and again when the shell
+/// exits. Returns the next program to start, if any.
+pub fn after_programs(outcomes: &[Option<process::Outcome>]) -> Option<process::Next> {
     use process::State;
     activate_kernel_space();
     kprintln!();
     let test = TEST_MODE.load(Ordering::Relaxed);
+    let find = |name: &str| outcomes.iter().flatten().find(|o| o.name == name).copied();
+    let state = |name: &str| find(name).map(|o| o.state);
+    let ended = |name: &str| find(name).map_or(0, |o| o.ended);
+
+    if SHELL_STARTED.load(Ordering::Relaxed) {
+        if test {
+            kprintln!("Shell tests:");
+            let mut all = selftest::check(
+                "Shell ran its commands and exited cleanly",
+                state("shell") == Some(State::Exited(0)),
+            );
+            all &= selftest::check(
+                "Shell was refused the system log it never had",
+                process::DENIALS.load(Ordering::Relaxed) == 7,
+            );
+            kprintln!();
+            selftest::finish(all);
+        }
+        return None;
+    }
+
     if test {
-        let find = |name: &str| outcomes.iter().flatten().find(|o| o.name == name).copied();
-        let state = |name: &str| find(name).map(|o| o.state);
-        let ended = |name: &str| find(name).map_or(0, |o| o.ended);
         kprintln!("Isolation tests:");
         let mut all = true;
         all &= selftest::check(
@@ -590,9 +622,21 @@ pub fn after_programs(outcomes: &[Option<process::Outcome>]) -> ! {
 
     // Automated tests look for this exact line on the serial port.
     kprintln!("boot ok");
-    if test {
+    if test && !boot_flag(FLAG_TEST_SHELL) {
         selftest::finish(true);
     }
+    kprintln!();
+    SHELL_STARTED.store(true, Ordering::Relaxed);
+    Some(process::Next {
+        name: "shell",
+        image: SHELL,
+        grants: &SHELL_CAPS,
+    })
+}
+
+/// The shell has closed and nothing else will run.
+pub fn halt_after_programs() -> ! {
+    kprintln!("The shell has closed. It is safe to turn the computer off.");
     cpu::halt_forever();
 }
 

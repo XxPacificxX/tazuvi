@@ -83,6 +83,13 @@ pub fn init() {
     // SAFETY: reading the APIC base MSR has no side effects.
     let x2 = unsafe { rdmsr(APIC_BASE_MSR) } & X2APIC_ENABLED != 0;
     X2APIC.store(x2, Ordering::Relaxed);
+    // Mask the old 8259 interrupt controllers so a key press can't arrive
+    // on a vector the CPU uses for exceptions. Keys are polled instead.
+    // SAFETY: writing the 8259 mask registers only masks interrupts.
+    unsafe {
+        outb(0x21, 0xFF);
+        outb(0xA1, 0xFF);
+    }
     write(REG_SPURIOUS, 0x100 | SPURIOUS_VECTOR as u32); // software enable
     write(REG_TIMER_DIVIDE, 0x3); // divide the bus clock by 16
 

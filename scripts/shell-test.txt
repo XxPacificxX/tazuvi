@@ -1,0 +1,8 @@
+help
+caps
+echo hello from the shell
+ps
+uptime
+log let me in
+nonsense
+exit

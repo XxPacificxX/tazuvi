@@ -151,6 +151,11 @@ impl Console {
         }
         match byte {
             b'\n' => self.newline(),
+            b'\r' => self.col = 0,
+            // Backspace: step back one cell; the next character overwrites it.
+            0x08 => self.col = self.col.saturating_sub(1),
+            // Form feed: clear the screen.
+            0x0C => self.clear(),
             byte => {
                 if self.col >= self.columns() {
                     self.newline();
