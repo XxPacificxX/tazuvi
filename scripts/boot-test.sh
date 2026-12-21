@@ -54,7 +54,7 @@ run_case() {
 rm -f build/serial-*-*.log
 for case in "${CASES[@]}"; do
     IFS='|' read -r name cmdline expect input <<< "$case"
-    iso="build/test-$name.iso"
+    iso="build/tazuvi-test-$name.iso"
     ./scripts/make-iso.sh "$iso" "$cmdline"
     run_case "$name" "$iso" "$expect" "$input" bios
     if [ -f "$OVMF" ]; then
