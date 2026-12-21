@@ -91,7 +91,7 @@ make run    # build a bootable ISO and start it in QEMU
 make test   # boot without a screen and run the self-tests (BIOS and UEFI)
 ```
 
-The bootable image is written to `build/os.iso`. You can also write it to a USB
+The bootable image is written to `build/tazuvi.iso`. You can also write it to a USB
 stick and boot a real PC from it.
 
 ## Design principles
