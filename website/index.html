@@ -12,7 +12,7 @@
 <link rel="icon" href="assets/brand/tazuvi-symbol.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
 <style>
-.shot { position: absolute; left: 64%; top: 40%; transform: translate(-50%, -50%); width: min(56vw, 900px); border: 1px solid var(--line); box-shadow: 0 0 120px #b8c4d026, 0 40px 120px #000; image-rendering: pixelated; }
+.shot { position: absolute; left: 68%; top: 32%; transform: translate(-50%, -50%); width: min(44vw, 760px); border: 1px solid var(--line); box-shadow: 0 0 120px #b8c4d026, 0 40px 120px #000; height: auto; image-rendering: pixelated; }
 @media (max-width: 900px) { .shot { left: 50%; top: 30%; width: 92vw; } }
 .zero { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 18vh; font: 800 clamp(220px, 42vw, 620px)/1 var(--wide); font-stretch: 125%; color: transparent; -webkit-text-stroke: 2px #2c3440; user-select: none; }
 </style>
@@ -164,11 +164,11 @@
 
   <section class="panel" data-name="boot">
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-1200" y="-600" width="4000" height="2100" fill="#050608"/><g class="stars" data-x="-600" data-w="2800" data-n="140" data-seed="31"></g></svg>
-    <img class="shot drift" src="assets/first-boot.png" width="900" height="420" alt="The real Tazuvi kernel booted in an emulator, listing five hardware protections, all on, and ending with boot ok">
+    <img class="shot drift" src="assets/secure-core.png" width="1280" height="745" alt="The real Tazuvi kernel booted in an emulator: five hardware protections on, six isolated programs started, a hostile one stopped, ending with boot ok">
     <div class="txt">
       <span class="kick">Live today</span>
       <h2>It already boots</h2>
-      <p>Step one is done. The real Tazuvi kernel starts on x86 PCs, turns on the processor's defences and proves it on screen. Every change is booted automatically before it is accepted.</p>
+      <p>The secure core is done. The real Tazuvi kernel starts on x86 PCs at a random address, turns on the processor's defences and runs every program in its own sandbox, with only the permissions it was handed. Every change is booted automatically before it is accepted.</p>
       <a class="btn ghost" href="developers.html">Build it yourself</a>
     </div>
   </section>
