@@ -2,13 +2,16 @@
 
 <p align="center">
   <a href="https://xxpacificxx.github.io/tazuvi/"><b>Website</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/XxPacificxX/tazuvi/releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="docs/ROADMAP.md"><b>Roadmap</b></a> &nbsp;·&nbsp;
   <a href="#build-it-yourself"><b>Build it yourself</b></a> &nbsp;·&nbsp;
   <a href="https://xxpacificxx.github.io/tazuvi/security.html#report"><b>Report a security issue</b></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/XxPacificxX/tazuvi/actions/workflows/ci.yml"><img src="https://github.com/XxPacificxX/tazuvi/actions/workflows/ci.yml/badge.svg" alt="Boot test status"></a>
+  <a href="https://github.com/XxPacificxX/tazuvi/releases"><img src="https://img.shields.io/github/v/release/XxPacificxX/tazuvi?include_prereleases&label=release" alt="Latest release"></a>
+  <a href="https://github.com/XxPacificxX/tazuvi/actions/workflows/ci.yml"><img src="https://github.com/XxPacificxX/tazuvi/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/XxPacificxX/tazuvi/actions/workflows/installer.yml"><img src="https://github.com/XxPacificxX/tazuvi/actions/workflows/installer.yml/badge.svg" alt="Desktop installer test status"></a>
 </p>
 
 Tazuvi is an operating system, phone and computer for people and businesses
@@ -91,8 +94,9 @@ living from service, never from you.
 
 ## Install it
 
-Downloads are on the [releases page](https://github.com/XxPacificxX/tazuvi/releases),
-each with a checksum and a signed record of how GitHub built it.
+The latest release is [Tazuvi 0.1.0](https://github.com/XxPacificxX/tazuvi/releases/tag/v0.1.0),
+an early preview for testing. Every file comes with a checksum and a signed
+record of how GitHub built it.
 
 | To get | Do this |
 | --- | --- |
