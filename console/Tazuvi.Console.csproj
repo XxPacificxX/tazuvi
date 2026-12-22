@@ -10,6 +10,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <AssemblyName>tazuvi-console</AssemblyName>
     <RootNamespace>Tazuvi.Console</RootNamespace>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../VERSION').Trim())</Version>
   </PropertyGroup>
 
 </Project>

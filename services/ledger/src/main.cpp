@@ -119,6 +119,10 @@ int main(int argc, char** argv) {
     Options o;
     std::vector<std::string> args(argv + 1, argv + argc);
     if (args.empty()) return usage();
+    if (args[0] == "--version") {
+        std::cout << "tazuvi-ledger " << TAZUVI_VERSION << "\n";
+        return 0;
+    }
     o.command = args[0];
     for (size_t i = 1; i < args.size(); ++i) {
         const auto& a = args[i];

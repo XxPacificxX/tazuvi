@@ -1,0 +1,12 @@
+# Only on the automated test installer: once the new computer has started,
+# report its protections on the serial port, then power off.
+[Unit]
+Description=Tazuvi install test: report protections, then power off
+After=graphical.target multi-user.target tazuvi-ledger.service nftables.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'sleep 20; { echo TAZUVI-CHECK-BEGIN; tazuvi-desktop check --json; echo TAZUVI-CHECK-END; for s in tazuvi-ledger nftables gdm; do echo "TAZUVI-SERVICE $s $(systemctl is-active $s)"; done; echo "TAZUVI-DEFAULT-TARGET $(systemctl get-default)"; echo TAZUVI-TEST-DONE; } > /dev/ttyS0 2>&1; systemctl poweroff'
+
+[Install]
+WantedBy=graphical.target

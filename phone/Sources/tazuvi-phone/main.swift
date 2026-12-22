@@ -5,6 +5,7 @@
 //   tazuvi-phone grants                       what each app may use
 //   tazuvi-phone grant APP PERMISSION [MINUTES]
 //   tazuvi-phone revoke APP [PERMISSION]
+//   tazuvi-phone --version
 import Foundation
 import TazuviPhoneCore
 
@@ -33,6 +34,10 @@ func fail(_ message: String) -> Never {
 var args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else { usage() }
 args.removeFirst()
+if command == "--version" {
+    print("tazuvi-phone \(tazuviVersion)")
+    exit(0)
+}
 
 switch command {
 case "status":

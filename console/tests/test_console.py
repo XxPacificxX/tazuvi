@@ -5,6 +5,7 @@ Run from the repository root after `dotnet build -c Release console`:
     python3 -m unittest discover -s console/tests -v
 """
 
+import hashlib
 import json
 import os
 import socket
@@ -39,7 +40,7 @@ class ConsoleTest(unittest.TestCase):
         for line in cls.server.stdout:
             if cls.token is None and line.startswith("  ") and len(line.strip()) == 64:
                 cls.token = line.strip()
-            if line.startswith("Tazuvi Console data:"):
+            if line.startswith("Tazuvi Console ") and "data:" in line:
                 break
         for _ in range(100):
             try:
@@ -135,3 +136,45 @@ class ConsoleTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Commands(unittest.TestCase):
+    """The commands an admin runs on the server, outside the web dashboard."""
+
+    def run_console(self, *args, env=None):
+        return subprocess.run(["dotnet", DLL, *args], cwd=CONSOLE, env=env, capture_output=True,
+                              text=True, timeout=60)
+
+    def test_version_matches_the_version_file(self):
+        with open(os.path.join(CONSOLE, "..", "VERSION")) as f:
+            version = f.read().strip()
+        self.assertEqual(self.run_console("--version").stdout.strip(), f"tazuvi-console {version}")
+
+    def test_new_token_is_shown_once_and_only_its_hash_is_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = os.path.join(tmp, "console.json")
+            env = dict(os.environ, TAZUVI_CONSOLE_DATA=data)
+            first = self.run_console("--new-token", env=env).stdout.split()[-1]
+            second = self.run_console("--new-token", env=env).stdout.split()[-1]
+            self.assertNotEqual(first, second)
+            with open(data) as f:
+                saved = json.load(f)
+            self.assertEqual(saved["TokenHash"], hashlib.sha256(second.encode()).hexdigest().upper())
+            self.assertNotIn(second, json.dumps(saved))
+            self.assertEqual(saved["Audit"][-1]["Action"], "replaced the admin token")
+
+    def test_as_a_service_it_never_prints_the_token(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, TAZUVI_CONSOLE_DATA=os.path.join(tmp, "console.json"),
+                       ASPNETCORE_URLS=f"http://127.0.0.1:{free_port()}", TAZUVI_CONSOLE_SERVICE="1")
+            server = subprocess.Popen(["dotnet", DLL], cwd=CONSOLE, env=env,
+                                      stdout=subprocess.PIPE, text=True)
+            lines = []
+            for line in server.stdout:
+                lines.append(line)
+                if line.startswith("Tazuvi Console ") and "data:" in line:
+                    break
+            server.terminate()
+            server.wait(timeout=10)
+            self.assertIn("sudo tazuvi-console-token", "".join(lines))
+            self.assertFalse(any(len(l.strip()) == 64 for l in lines))

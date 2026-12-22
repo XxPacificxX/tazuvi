@@ -1,0 +1,45 @@
+# Tazuvi Desktop installer settings (Ubuntu 24.04 LTS autoinstall).
+#
+# The installer asks three things: the network (for Wi-Fi), the disk and the
+# first account, so nothing personal or secret is stored in this file. On
+# the disk screen, tick "Encrypt the LVM group with LUKS": `tazuvi-desktop
+# check` flags a computer without disk encryption.
+#
+# Everything else is automatic: Ubuntu's minimal desktop, the newest
+# hardware support kernel, then the Tazuvi packages from the installer and
+# `tazuvi-desktop apply`. The installer needs the internet to download the
+# desktop.
+autoinstall:
+  version: 1
+  interactive-sections:
+    - network
+    - storage
+    - identity
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  source:
+    id: ubuntu-server-minimal
+  kernel:
+    flavor: hwe
+  ssh:
+    install-server: false
+  codecs:
+    install: false
+  drivers:
+    install: false
+  updates: security
+  packages:
+    - ubuntu-desktop-minimal
+  late-commands:
+    # The Tazuvi packages on this installer, then the hardening.
+    - mkdir -p /target/var/cache/tazuvi
+    - cp /cdrom/tazuvi/*.deb /target/var/cache/tazuvi/
+    - curtin in-target -- sh -c 'apt-get install -y /var/cache/tazuvi/*.deb'
+    - curtin in-target -- tazuvi-desktop apply
+    - rm -rf /target/var/cache/tazuvi
+    # Hand the network set up during installation to the desktop's
+    # NetworkManager, so Wi-Fi and wired settings show in Settings.
+    - cp /cdrom/tazuvi/01-network-manager-all.yaml /target/etc/netplan/
+    - chmod 600 /target/etc/netplan/*.yaml
+  shutdown: reboot

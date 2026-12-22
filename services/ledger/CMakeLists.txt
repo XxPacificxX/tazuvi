@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
-project(tazuvi_ledger LANGUAGES CXX)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION" TAZUVI_VERSION)
+string(STRIP "${TAZUVI_VERSION}" TAZUVI_VERSION)
+project(tazuvi_ledger VERSION ${TAZUVI_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,6 +18,7 @@ target_include_directories(ledger PUBLIC src)
 
 add_executable(tazuvi-ledger src/main.cpp)
 target_link_libraries(tazuvi-ledger PRIVATE ledger)
+target_compile_definitions(tazuvi-ledger PRIVATE TAZUVI_VERSION="${TAZUVI_VERSION}")
 
 enable_testing()
 add_executable(ledger-tests tests/tests.cpp)

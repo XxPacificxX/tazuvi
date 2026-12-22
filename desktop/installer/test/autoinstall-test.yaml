@@ -1,0 +1,42 @@
+# Settings for the automated install test only. Unlike autoinstall.yaml it
+# asks nothing and ERASES THE FIRST DISK, so it is never put on a release.
+# The account below exists only inside the throwaway test machine.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  source:
+    id: ubuntu-server-minimal
+  kernel:
+    flavor: hwe
+  identity:
+    hostname: tazuvi-test
+    realname: Tazuvi Test
+    username: tester
+    # The password "tazuvi-test", hashed.
+    password: "$6$tazuvitest$lP6QBM/wtyX6xtP4A7G7C79UzNQQTxh/yHqPs98blJtCBZucir3T1XFtkphAh4DSr7/n321/17rv4AEGJfne50"
+  storage:
+    layout:
+      name: lvm
+  ssh:
+    install-server: false
+  codecs:
+    install: false
+  drivers:
+    install: false
+  updates: security
+  packages:
+    - ubuntu-desktop-minimal
+  late-commands:
+    - mkdir -p /target/var/cache/tazuvi
+    - cp /cdrom/tazuvi/*.deb /target/var/cache/tazuvi/
+    - curtin in-target -- sh -c 'apt-get install -y /var/cache/tazuvi/*.deb'
+    - curtin in-target -- tazuvi-desktop apply
+    - rm -rf /target/var/cache/tazuvi
+    - cp /cdrom/tazuvi/01-network-manager-all.yaml /target/etc/netplan/
+    - chmod 600 /target/etc/netplan/*.yaml
+    # The test's own step: report the protections at first start.
+    - cp /cdrom/tazuvi/test/tazuvi-install-test.service /target/etc/systemd/system/
+    - curtin in-target -- systemctl enable tazuvi-install-test.service
+  shutdown: poweroff

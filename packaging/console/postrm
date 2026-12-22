@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ]; then
+    deb-systemd-helper mask tazuvi-console.service >/dev/null || true
+    [ -d /run/systemd/system ] && systemctl daemon-reload || true
+fi
+if [ "$1" = purge ]; then
+    deb-systemd-helper purge tazuvi-console.service >/dev/null || true
+    deb-systemd-helper unmask tazuvi-console.service >/dev/null || true
+    # Device records and the audit log belong to the business: keep them.
+    if [ -d /var/lib/tazuvi-console ]; then
+        echo "Tazuvi Console data kept in /var/lib/tazuvi-console. Delete it yourself if you no longer need it."
+    fi
+fi

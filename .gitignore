@@ -2,3 +2,4 @@
 /kernel/target/
 /user/target/
 __pycache__/
+/dist/

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    systemd-sysusers tazuvi-console.conf
+    deb-systemd-helper unmask tazuvi-console.service >/dev/null || true
+    deb-systemd-helper enable tazuvi-console.service >/dev/null || true
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        deb-systemd-invoke restart tazuvi-console.service || true
+    fi
+    if ! grep -q '"TokenHash": "[0-9A-F]' /var/lib/tazuvi-console/console.json 2>/dev/null; then
+        echo "Tazuvi Console runs at http://127.0.0.1:5080"
+        echo "Create your admin token with: sudo tazuvi-console-token"
+    fi
+fi

@@ -3,7 +3,7 @@ Description=Tazuvi privacy ledger: records which programs connect where
 After=network.target
 
 [Service]
-ExecStart=/usr/local/bin/tazuvi-ledger watch --interval 2 --log /var/lib/tazuvi/ledger.jsonl
+ExecStart=/usr/bin/tazuvi-ledger watch --interval 2 --log /var/lib/tazuvi/ledger.jsonl
 StateDirectory=tazuvi
 StateDirectoryMode=0700
 # It only reads /proc and writes its own record: lock everything else away.

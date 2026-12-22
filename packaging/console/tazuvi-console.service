@@ -1,0 +1,44 @@
+[Unit]
+Description=Tazuvi Console: manage this business's Tazuvi devices
+Documentation=https://github.com/XxPacificxX/tazuvi/tree/main/console
+After=network.target
+
+[Service]
+User=tazuvi-console
+Group=tazuvi-console
+WorkingDirectory=/usr/lib/tazuvi-console
+Environment=TAZUVI_CONSOLE_DATA=/var/lib/tazuvi-console/console.json
+Environment=DOTNET_EnableDiagnostics=0
+# Never print the admin token to the system log.
+Environment=TAZUVI_CONSOLE_SERVICE=1
+# Where it listens and the names people may use to reach it.
+EnvironmentFile=-/etc/default/tazuvi-console
+ExecStart=/usr/bin/dotnet /usr/lib/tazuvi-console/tazuvi-console.dll
+Restart=on-failure
+StateDirectory=tazuvi-console
+StateDirectoryMode=0700
+UMask=0077
+# A web server needs the network and its own data folder, nothing more.
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

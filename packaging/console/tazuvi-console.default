@@ -1,0 +1,8 @@
+# Settings for the tazuvi-console service. After a change, run:
+#   sudo systemctl restart tazuvi-console
+#
+# By default the console listens on this computer only. To open it to your
+# office network, set the address and the host names people will type, and
+# put it behind HTTPS (for example with Caddy or nginx):
+#ASPNETCORE_URLS=http://0.0.0.0:5080
+#AllowedHosts=console.example.lan

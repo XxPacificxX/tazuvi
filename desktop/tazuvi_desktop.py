@@ -2,11 +2,16 @@
 """Tazuvi Desktop: hardens an Ubuntu 24.04 (or Debian-family) computer and
 checks how well it is protected.
 
-    tazuvi_desktop.py apply [--ledger PATH] [--dry-run] [--root DIR]
-    tazuvi_desktop.py check [--root DIR] [--json]
+    tazuvi-desktop apply [--ledger PATH] [--dry-run] [--root DIR]
+    tazuvi-desktop check [--root DIR] [--json]
+    tazuvi-desktop --version
+
+Installed from the tazuvi-desktop package it runs as `tazuvi-desktop`; from
+a copy of the source code, run `python3 desktop/tazuvi_desktop.py`.
 
 `apply` copies the settings in overlay/ into place, removes crash and usage
-reporting packages, turns on the firewall and the privacy ledger. `check`
+reporting packages, turns on the firewall and the privacy ledger (from the
+tazuvi-ledger package, or a ledger you built and pass with --ledger). `check`
 reads the system and reports each protection as pass, fail or unknown.
 
 --root points both commands at another directory instead of the running
@@ -23,15 +28,22 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+__version__ = "0.1.0"
+
 HERE = Path(__file__).resolve().parent
 OVERLAY = HERE / "overlay"
+LEDGER_UNIT = "tazuvi-ledger.service"
+# The ledger's service file: next to this tool in a source checkout, or where
+# the tazuvi-ledger package installed it.
+LEDGER_UNIT_SOURCES = [HERE.parent / "services/ledger" / LEDGER_UNIT,
+                       Path("/usr/lib/systemd/system") / LEDGER_UNIT]
 SYSCTL_FILE = OVERLAY / "etc/sysctl.d/90-tazuvi.conf"
 
 # Packages that report crashes or usage back to a server.
 TELEMETRY = ["apport", "apport-gtk", "whoopsie", "ubuntu-report", "popularity-contest", "kerneloops"]
 INSTALL = ["nftables", "unattended-upgrades", "apparmor"]
 # Services and the systemd target that starts them.
-SERVICES = {"nftables.service": "sysinit.target", "tazuvi-ledger.service": "multi-user.target"}
+SERVICES = {"nftables.service": "sysinit.target", LEDGER_UNIT: "multi-user.target"}
 SECURE_BOOT_VAR = "sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
 
 
@@ -75,15 +87,25 @@ def apply(root, ledger, dry_run):
     if ledger:
         binary = root / "usr/local/bin/tazuvi-ledger"
         steps.append(("install /usr/local/bin/tazuvi-ledger", lambda: copy(Path(ledger), binary, 0o755)))
+        steps.append((f"install /etc/systemd/system/{LEDGER_UNIT}", lambda: install_ledger_unit(root)))
+    has_ledger = bool(ledger) or (root / "usr/bin/tazuvi-ledger").exists() \
+        or (root / "usr/local/bin/tazuvi-ledger").exists()
     for service, target in SERVICES.items():
+        if service == LEDGER_UNIT and not has_ledger:
+            print("privacy ledger not installed: install the tazuvi-ledger package, or pass --ledger")
+            continue
         steps.append((f"enable {service}", lambda s=service, t=target: enable(root, s, t)))
     if live:
         steps.append(("remove reporting packages", lambda: run(["apt-get", "purge", "-y", *TELEMETRY])))
         steps.append(("install protection packages", lambda: run(["apt-get", "install", "-y", *INSTALL])))
+    if live and not Path("/run/systemd/system").is_dir():
+        # In an installer or a container: everything starts at the next boot.
+        print("systemd is not running here: the protections start at the next boot.")
+    elif live:
         steps.append(("load kernel settings", lambda: run(["sysctl", "--system"])))
         steps.append(("start the firewall", lambda: run(["systemctl", "restart", "nftables"])))
         steps.append(("reload NetworkManager", lambda: run(["systemctl", "try-reload-or-restart", "NetworkManager"])))
-        if ledger:
+        if has_ledger:
             steps.append(("start the privacy ledger", lambda: run(["systemctl", "daemon-reload"])
                           or run(["systemctl", "restart", "tazuvi-ledger"])))
     for name, action in steps:
@@ -99,6 +121,18 @@ def copy(source, destination, mode):
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, destination)
     destination.chmod(mode)
+
+
+def install_ledger_unit(root):
+    """Installs the ledger's service file for a ledger in /usr/local/bin."""
+    source = next((p for p in LEDGER_UNIT_SOURCES if p.exists()), None)
+    if source is None:
+        sys.exit(f"cannot find {LEDGER_UNIT}")
+    text = source.read_text().replace("/usr/bin/tazuvi-ledger", "/usr/local/bin/tazuvi-ledger")
+    destination = root / "etc/systemd/system" / LEDGER_UNIT
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(text)
+    destination.chmod(0o644)
 
 
 def enable(root, service, target):
@@ -217,7 +251,8 @@ def print_report(results):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="tazuvi-desktop", description=__doc__.split("\n\n")[0])
+    parser.add_argument("--version", action="version", version=f"tazuvi-desktop {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
     a = sub.add_parser("apply", help="harden this computer")
     a.add_argument("--ledger", help="path to a built tazuvi-ledger to install")

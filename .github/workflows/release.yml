@@ -1,0 +1,144 @@
+name: Release
+
+# Push a tag such as v0.1.0 (matching the VERSION file) to build every
+# package, test the desktop installer on a fresh virtual computer, sign the
+# files' build records and publish a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Tag matches VERSION
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: test "${GITHUB_REF_NAME#v}" = "$(cat VERSION)"
+
+  packages:
+    name: Packages (${{ matrix.arch }})
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64, parts: "ledger desktop console" }
+          - { runner: ubuntu-24.04-arm, arch: arm64, parts: "ledger" }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++
+      - uses: actions/setup-dotnet@v4
+        if: matrix.arch == 'amd64'
+        with:
+          dotnet-version: 8.0.x
+      - run: python3 tools/tazuvi.py test ledger desktop --strict
+      - run: python3 tools/package.py ${{ matrix.parts }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: dist/*.deb
+
+  phone:
+    name: Phone package (${{ matrix.arch }})
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    container: swift:6.0.3-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path phone
+      - run: |
+          command -v python3 || (apt-get update && apt-get install -y python3)
+          python3 tools/package.py phone
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phone-${{ matrix.arch }}
+          path: dist/*.deb
+
+  os-preview:
+    name: Rust secure core preview
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 xorriso ovmf
+          rustup show
+      - run: make test
+      - run: cp build/tazuvi.iso "tazuvi-secure-core-preview-$(cat VERSION).iso"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: os-preview
+          path: tazuvi-secure-core-preview-*.iso
+
+  installer-test:
+    name: Desktop installer test
+    needs: version
+    uses: ./.github/workflows/installer.yml
+
+  installer:
+    name: Desktop installer
+    needs: installer-test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y xorriso cmake g++
+      - run: python3 tools/package.py ledger desktop
+      - run: python3 desktop/installer/build_installer.py --debs dist
+      # The installer is about 3.4 GB, over GitHub's 2 GB limit for release
+      # files, so it is kept with this run instead.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tazuvi-desktop-installer
+          path: build/tazuvi-desktop-*-amd64.iso*
+          compression-level: 0
+          retention-days: 90
+
+  publish:
+    name: Publish the release
+    needs: [packages, phone, os-preview, installer]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+          pattern: "{packages-*,phone-*,os-preview}"
+      - name: Checksums
+        working-directory: release
+        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Sign the build records
+        uses: actions/attest@v4
+        with:
+          subject-path: release/*
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cat VERSION)"
+          sed -e "s/@VERSION@/$version/g" \
+              -e "s|@RUN@|${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|g" \
+              packaging/release-notes.md > notes.md
+          prerelease=""
+          case "$version" in 0.*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" release/* --title "Tazuvi $version" \
+              --notes-file notes.md $prerelease

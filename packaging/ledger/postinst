@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    deb-systemd-helper unmask tazuvi-ledger.service >/dev/null || true
+    deb-systemd-helper enable tazuvi-ledger.service >/dev/null || true
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        deb-systemd-invoke restart tazuvi-ledger.service || true
+    fi
+fi

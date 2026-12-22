@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ]; then
+    deb-systemd-helper mask tazuvi-ledger.service >/dev/null || true
+    [ -d /run/systemd/system ] && systemctl daemon-reload || true
+fi
+if [ "$1" = purge ]; then
+    deb-systemd-helper purge tazuvi-ledger.service >/dev/null || true
+    deb-systemd-helper unmask tazuvi-ledger.service >/dev/null || true
+    # The record of which apps connected where is private: remove it.
+    rm -rf /var/lib/tazuvi
+fi

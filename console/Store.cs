@@ -57,18 +57,35 @@ public class Store
             : new();
     }
 
+    public bool HasToken => _data.TokenHash != "";
+
     /// Creates the admin token on first start. Returns it so it can be shown
     /// once; returns null if a token already exists.
     public string? CreateTokenIfMissing()
     {
         lock (_lock)
         {
-            if (_data.TokenHash != "") return null;
-            var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
-            _data.TokenHash = Hash(token);
-            Save();
-            return token;
+            return _data.TokenHash != "" ? null : NewToken();
         }
+    }
+
+    /// Replaces the admin token, for example when it was lost. The old one
+    /// stops working. Returns the new token so it can be shown once.
+    public string ReplaceToken()
+    {
+        lock (_lock)
+        {
+            Record("replaced the admin token", "console");
+            return NewToken();
+        }
+    }
+
+    private string NewToken()
+    {
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        _data.TokenHash = Hash(token);
+        Save();
+        return token;
     }
 
     public bool TokenMatches(string token)

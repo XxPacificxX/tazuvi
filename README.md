@@ -89,6 +89,21 @@ living from service, never from you.
 
 <img src="docs/console.png" width="100%" alt="Tazuvi Console: five devices, three protected, one locked, one needing an update, and 0 bytes sent to Tazuvi.">
 
+## Install it
+
+Downloads are on the [releases page](https://github.com/XxPacificxX/tazuvi/releases),
+each with a checksum and a signed record of how GitHub built it.
+
+| To get | Do this |
+| --- | --- |
+| Tazuvi Desktop on a new computer | Write the Tazuvi Desktop installer to a USB stick and start the computer from it ([how](desktop#the-installer)) |
+| Tazuvi Desktop on Ubuntu 24.04 you already have | `sudo apt install ./tazuvi-ledger_*.deb ./tazuvi-desktop_*.deb`, then `sudo tazuvi-desktop apply` |
+| Tazuvi Console for a business | `sudo apt install ./tazuvi-console_*.deb` on an Ubuntu 24.04 server, then `sudo tazuvi-console-token` ([more](console#install-on-a-server)) |
+| The phone tool | `sudo apt install ./tazuvi-phone_*_arm64.deb` on Mobian or another Debian-based phone system |
+
+Every change to the installer is tested on GitHub by installing it on a fresh
+virtual computer with Secure Boot on and checking each protection.
+
 ## Build it yourself
 
 Every part builds and tests with one command, and parts whose tools aren't
@@ -98,6 +113,7 @@ installed are skipped:
 python3 tools/tazuvi.py list    # the parts and the tools each needs
 python3 tools/tazuvi.py test    # build and test everything
 python3 tools/tazuvi.py test ledger console
+python3 tools/package.py        # build the install packages into dist/
 ```
 
 | Part | Needs |
@@ -217,6 +233,8 @@ program that lent them ends.
 | `services/ledger/` | The privacy ledger service, in C++ |
 | `console/` | Tazuvi Console, in C# with an HTML and CSS dashboard |
 | `tools/tazuvi.py` | One command to build and test every part |
+| `tools/package.py`, `packaging/` | Builds the install packages (.deb) and their service files |
+| `desktop/installer/` | Builds and tests the Tazuvi Desktop installer |
 | `kernel/` | The kernel, in Rust (`kernel/linker.ld` lays out its W^X memory) |
 | `user/` | User programs and the small runtime they share |
 | `boot/` | Boot menu configuration for the Limine bootloader |

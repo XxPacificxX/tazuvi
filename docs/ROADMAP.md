@@ -21,8 +21,14 @@ Tazuvi is built on two tracks at once:
 - [x] Tazuvi Console in C#: enroll and lock devices, one policy for all,
       audit log, HTML and CSS dashboard (`console/`)
 - [x] One command to build and test every part, run by CI
-- [ ] Try the desktop installer configuration on a real install, then build
-      a Tazuvi Desktop install image
+- [x] Install packages (.deb) for every part; Tazuvi Console runs as a
+      locked-down system service
+- [x] Tazuvi Desktop installer built from Ubuntu's signed installer, tested
+      on every change by a full install on a virtual computer with Secure Boot
+- [x] Release workflow: tagged releases with checksums and signed build records
+- [ ] Try the installer on real laptops; first-start setup so a buyer picks
+      their own account and disk passphrase on a preinstalled computer
+- [ ] A signed apt repository so updates to Tazuvi arrive with Ubuntu's
 - [ ] Phone settings app on GTK 4 and libadwaita, tested on a PinePhone or
       Librem 5 running postmarketOS
 - [ ] Enforce phone permission grants with the system sandbox

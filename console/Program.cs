@@ -5,7 +5,30 @@
 //   TAZUVI_CONSOLE_DATA=path           where to keep its data file
 //   ASPNETCORE_URLS=http://...:port    listen somewhere else (then also set
 //   AllowedHosts=name;name to the host names people will type)
+//   tazuvi-console --new-token         replace a lost admin token
+//   tazuvi-console --version
+using System.Reflection;
 using Tazuvi.Console;
+
+var version = typeof(Store).Assembly
+    .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "dev";
+var dataPath = Environment.GetEnvironmentVariable("TAZUVI_CONSOLE_DATA")
+    ?? Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "tazuvi", "console.json");
+
+if (args.Contains("--version"))
+{
+    Console.WriteLine($"tazuvi-console {version}");
+    return;
+}
+if (args.Contains("--new-token"))
+{
+    // Run while the server is stopped: it keeps its data in memory.
+    Console.WriteLine("New Tazuvi Console admin token (shown once, keep it safe):");
+    Console.WriteLine($"  {new Store(dataPath).ReplaceToken()}");
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 if (Environment.GetEnvironmentVariable("ASPNETCORE_URLS") is null)
@@ -13,21 +36,26 @@ if (Environment.GetEnvironmentVariable("ASPNETCORE_URLS") is null)
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
-var dataPath = Environment.GetEnvironmentVariable("TAZUVI_CONSOLE_DATA")
-    ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "tazuvi", "console.json");
 var store = new Store(dataPath);
 builder.Services.AddSingleton(store);
 
 var app = builder.Build();
 
-if (store.CreateTokenIfMissing() is { } token)
+// As a system service, output goes to the system log, which other admins
+// can read, so the token is never printed there: an admin creates it with
+// `sudo tazuvi-console-token` instead.
+var runningAsService = Environment.GetEnvironmentVariable("TAZUVI_CONSOLE_SERVICE") == "1";
+if (runningAsService)
+{
+    if (!store.HasToken)
+        Console.WriteLine("No admin token yet. Create one with: sudo tazuvi-console-token");
+}
+else if (store.CreateTokenIfMissing() is { } token)
 {
     Console.WriteLine("Tazuvi Console admin token (shown once, keep it safe):");
     Console.WriteLine($"  {token}");
 }
-Console.WriteLine($"Tazuvi Console data: {dataPath}");
+Console.WriteLine($"Tazuvi Console {version}, data: {dataPath}");
 
 // Strict browser rules: only this server's own files, no framing, no referrer.
 app.Use(async (context, next) =>

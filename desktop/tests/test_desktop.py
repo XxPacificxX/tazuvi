@@ -49,7 +49,7 @@ class ConfigFiles(unittest.TestCase):
         self.assertIn("ct state established,related accept", rules)
 
     def test_ledger_service_is_locked_down(self):
-        unit = (td.OVERLAY / "etc/systemd/system/tazuvi-ledger.service").read_text()
+        unit = td.LEDGER_UNIT_SOURCES[0].read_text()
         for setting in ["NoNewPrivileges=yes", "ProtectSystem=strict", "IPAddressDeny=any",
                         "RestrictAddressFamilies=AF_UNIX", "MemoryDenyWriteExecute=yes"]:
             self.assertIn(setting, unit)
@@ -66,11 +66,31 @@ class Apply(unittest.TestCase):
             self.assertTrue((root / "etc/sysctl.d/90-tazuvi.conf").exists())
             self.assertEqual((root / "etc/nftables.conf").stat().st_mode & 0o777, 0o755)
             self.assertEqual((root / "usr/local/bin/tazuvi-ledger").stat().st_mode & 0o777, 0o755)
+            unit = (root / "etc/systemd/system/tazuvi-ledger.service").read_text()
+            self.assertIn("ExecStart=/usr/local/bin/tazuvi-ledger watch", unit)
             link = root / "etc/systemd/system/multi-user.target.wants/tazuvi-ledger.service"
             self.assertEqual(str(link.readlink()), "/etc/systemd/system/tazuvi-ledger.service")
             self.assertTrue((root / "etc/systemd/system/sysinit.target.wants/nftables.service").is_symlink())
             # Running it twice is safe.
             self.assertEqual(quiet(td.apply, root, str(ledger), False)[0], 0)
+
+    def test_ledger_from_the_package_is_enabled_where_it_was_installed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root, "usr/bin/tazuvi-ledger", "#!/bin/sh\n")
+            write(root, "lib/systemd/system/tazuvi-ledger.service", "[Service]\n")
+            self.assertEqual(quiet(td.apply, root, None, False)[0], 0)
+            self.assertFalse((root / "etc/systemd/system/tazuvi-ledger.service").exists())
+            link = root / "etc/systemd/system/multi-user.target.wants/tazuvi-ledger.service"
+            self.assertEqual(str(link.readlink()), "/lib/systemd/system/tazuvi-ledger.service")
+
+    def test_without_a_ledger_it_says_so_and_skips_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            code, out = quiet(td.apply, root, None, False)
+            self.assertEqual(code, 0)
+            self.assertIn("privacy ledger not installed", out)
+            self.assertFalse((root / "etc/systemd/system/multi-user.target.wants").exists())
 
     def test_dry_run_changes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:

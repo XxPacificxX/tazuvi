@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -z "$2" ]; then
+    echo "Turn on the Tazuvi protections with: sudo tazuvi-desktop apply"
+    echo "See how this computer is protected with: tazuvi-desktop check"
+fi

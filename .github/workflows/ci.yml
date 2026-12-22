@@ -38,6 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/tazuvi.py test ledger desktop website --strict
+      - name: Build the ledger and desktop packages
+        run: python3 tools/package.py ledger desktop
 
   console:
     name: C# Tazuvi Console
@@ -48,6 +50,8 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - run: python3 tools/tazuvi.py test console --strict
+      - name: Build the console package
+        run: python3 tools/package.py console
 
   phone:
     name: Swift Tazuvi Phone core
@@ -57,3 +61,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: swift build --package-path phone
       - run: swift test --package-path phone
+      - name: Build the phone package
+        run: |
+          command -v python3 || (apt-get update && apt-get install -y python3)
+          python3 tools/package.py phone
