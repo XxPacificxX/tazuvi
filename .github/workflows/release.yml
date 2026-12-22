@@ -1,22 +1,34 @@
 name: Release
 
-# Push a tag such as v0.1.0 (matching the VERSION file) to build every
-# package, test the desktop installer on a fresh virtual computer, sign the
-# files' build records and publish a GitHub Release.
+# Builds every package, tests the desktop installer on a fresh virtual
+# computer, signs the files' build records and publishes a GitHub Release
+# for the version in the VERSION file. Start it from the Actions tab
+# (Release, then Run workflow), or push a tag such as v0.1.0.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   version:
-    name: Tag matches VERSION
+    name: Version is new
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: test "${GITHUB_REF_NAME#v}" = "$(cat VERSION)"
+      - name: Check the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cat VERSION)"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "$GITHUB_REF_NAME" = "v$version" || { echo "tag $GITHUB_REF_NAME but VERSION says $version"; exit 1; }
+          fi
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v$version already exists: raise VERSION first"; exit 1
+          fi
 
   packages:
     name: Packages (${{ matrix.arch }})
@@ -150,5 +162,5 @@ jobs:
               packaging/release-notes.md > notes.md
           prerelease=""
           case "$version" in 0.*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" release/* --title "Tazuvi $version" \
-              --notes-file notes.md $prerelease
+          gh release create "v$version" release/* --target "$GITHUB_SHA" \
+              --title "Tazuvi $version" --notes-file notes.md $prerelease
