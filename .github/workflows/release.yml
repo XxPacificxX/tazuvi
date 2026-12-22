@@ -118,11 +118,21 @@ jobs:
       artifact-metadata: write
     steps:
       - uses: actions/checkout@v4
+      # Everything except the installer, which is too large for a release.
       - uses: actions/download-artifact@v4
         with:
           path: release
           merge-multiple: true
-          pattern: "{packages-*,phone-*,os-preview}"
+          pattern: packages-*
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+          pattern: phone-*
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          name: os-preview
       - name: Checksums
         working-directory: release
         run: sha256sum * > SHA256SUMS && cat SHA256SUMS
