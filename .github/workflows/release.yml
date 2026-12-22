@@ -88,6 +88,7 @@ jobs:
           sudo apt-get install -y qemu-system-x86 xorriso ovmf
           rustup show
       - run: make test
+      - run: make iso
       - run: cp build/tazuvi.iso "tazuvi-secure-core-preview-$(cat VERSION).iso"
       - uses: actions/upload-artifact@v4
         with:
