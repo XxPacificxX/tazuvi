@@ -23,7 +23,7 @@ From a copy of the source code, the same tool runs as
 | Protection | How |
 | --- | --- |
 | Nothing from outside can connect in | `nftables` firewall, incoming traffic dropped by default |
-| Kernel hardening | 28 settings in `overlay/etc/sysctl.d/90-tazuvi.conf`: hidden kernel addresses, no unprivileged BPF, strict debugger rules, no spoofed traffic |
+| Kernel hardening | 28 settings in `overlay/etc/sysctl.d/99-tazuvi.conf`: hidden kernel addresses, no unprivileged BPF, strict debugger rules, no spoofed traffic |
 | No crash or usage reporting | removes apport, whoopsie, ubuntu-report, popularity-contest and kerneloops |
 | Network privacy | new Wi-Fi hardware address per connection, temporary IPv6 addresses, no connectivity pings |
 | Security updates | installed automatically every day |

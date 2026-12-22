@@ -37,7 +37,7 @@ LEDGER_UNIT = "tazuvi-ledger.service"
 # the tazuvi-ledger package installed it.
 LEDGER_UNIT_SOURCES = [HERE.parent / "services/ledger" / LEDGER_UNIT,
                        Path("/usr/lib/systemd/system") / LEDGER_UNIT]
-SYSCTL_FILE = OVERLAY / "etc/sysctl.d/90-tazuvi.conf"
+SYSCTL_FILE = OVERLAY / "etc/sysctl.d/99-tazuvi.conf"
 
 # Packages that report crashes or usage back to a server.
 TELEMETRY = ["apport", "apport-gtk", "whoopsie", "ubuntu-report", "popularity-contest", "kerneloops"]

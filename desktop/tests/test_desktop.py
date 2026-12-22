@@ -42,6 +42,12 @@ class ConfigFiles(unittest.TestCase):
             self.assertRegex(key, r"^[a-z0-9_]+(\.[a-z0-9_]+)+$")
             self.assertRegex(value, r"^-?\d+$")
 
+    def test_kernel_settings_are_read_after_ubuntus_own(self):
+        # systemd-sysctl reads every folder's files in name order and the
+        # last value wins; Ubuntu ships its own 99-protect-links.conf.
+        ubuntu = ["10-kernel-hardening.conf", "50-default.conf", "99-protect-links.conf", "99-sysctl.conf"]
+        self.assertEqual(sorted([*ubuntu, td.SYSCTL_FILE.name])[-1], td.SYSCTL_FILE.name)
+
     def test_firewall_drops_incoming_and_forwarded_traffic(self):
         rules = (td.OVERLAY / "etc/nftables.conf").read_text()
         self.assertIn("type filter hook input priority filter; policy drop;", rules)
@@ -63,7 +69,7 @@ class Apply(unittest.TestCase):
             code, out = quiet(td.apply, root, str(ledger), False)
             self.assertEqual(code, 0)
             self.assertIn("skipped", out)
-            self.assertTrue((root / "etc/sysctl.d/90-tazuvi.conf").exists())
+            self.assertTrue((root / "etc/sysctl.d/99-tazuvi.conf").exists())
             self.assertEqual((root / "etc/nftables.conf").stat().st_mode & 0o777, 0o755)
             self.assertEqual((root / "usr/local/bin/tazuvi-ledger").stat().st_mode & 0o777, 0o755)
             unit = (root / "etc/systemd/system/tazuvi-ledger.service").read_text()
