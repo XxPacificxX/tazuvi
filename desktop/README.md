@@ -46,7 +46,7 @@ python3 desktop/installer/build_installer.py --debs dist
 
 It adds an "Install Tazuvi Desktop" entry to the boot menu, the Tazuvi
 packages and `installer/autoinstall.yaml`, and leaves out Ubuntu's offline
-package store, which keeps it at about 1.7 GB, under GitHub's 2 GB limit for
+package store, which keeps it at about 1.9 GB, under GitHub's 2 GB limit for
 release files. Each release has it ready to download. The installer asks for the
 network, the disk and the first account; everything else is automatic:
 Ubuntu's minimal desktop, the newest hardware support kernel, the Tazuvi
