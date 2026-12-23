@@ -1,7 +1,9 @@
 name: Desktop installer
 
 # Builds the test installer and installs Tazuvi Desktop on a fresh virtual
-# computer with UEFI and Secure Boot, then checks every protection.
+# computer with UEFI, Secure Boot and an encrypted disk, then checks every
+# protection. Given a release (for example v0.1.0), it tests the packages
+# from that release and attaches the installer to it.
 on:
   push:
     branches: [main]
@@ -13,7 +15,17 @@ on:
       - VERSION
       - .github/workflows/installer.yml
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Attach the installer to this existing release, for example v0.1.0. Leave empty to only test."
+        required: false
+        default: ""
   workflow_call:
+    inputs:
+      release:
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -42,14 +54,40 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Build the packages
-        run: python3 tools/package.py ledger desktop
+      - name: Get the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if [ -n "$RELEASE" ]; then
+            test "$RELEASE" = "v$(cat VERSION)" || { echo "$RELEASE does not match VERSION $(cat VERSION)"; exit 1; }
+            gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" --dir dist \
+              --pattern 'tazuvi-ledger_*_amd64.deb' --pattern 'tazuvi-desktop_*_all.deb' --pattern SHA256SUMS
+            (cd dist && sha256sum -c SHA256SUMS --ignore-missing)
+          else
+            python3 tools/package.py ledger desktop
+          fi
 
       - name: Build the test installer
         run: python3 desktop/installer/build_installer.py --debs dist --test
 
-      - name: Install, start and check the new computer
+      - name: Install, unlock, start and check the new computer
         run: python3 desktop/installer/test/install_test.py build/tazuvi-desktop-test-amd64.iso
+
+      - name: Build the installer for the release
+        if: inputs.release != ''
+        run: |
+          rm -f build/tazuvi-desktop-test-amd64.iso*
+          python3 desktop/installer/build_installer.py --debs dist
+
+      - name: Keep the installer for the release
+        if: inputs.release != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: tazuvi-desktop-installer
+          path: build/tazuvi-desktop-*-amd64.iso*
+          compression-level: 0
+          retention-days: 7
 
       - name: Keep the serial logs
         if: always()
@@ -58,3 +96,44 @@ jobs:
           name: install-test-logs
           path: build/install-test/*.log
           if-no-files-found: ignore
+
+  attach:
+    name: Attach the installer to the release
+    needs: install-test
+    if: inputs.release != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tazuvi-desktop-installer
+          path: upload
+      - name: Add the installer to the release's checksums
+        working-directory: upload
+        run: |
+          gh release download "$RELEASE" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
+          grep -v -- '-amd64\.iso$' SHA256SUMS > SHA256SUMS.new || true
+          cat *.iso.sha256 >> SHA256SUMS.new
+          mv SHA256SUMS.new SHA256SUMS
+          sha256sum -c *.iso.sha256
+          cat SHA256SUMS
+      - name: Sign the build records
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            upload/*.iso
+            upload/SHA256SUMS
+      - name: Upload to the release
+        run: |
+          gh release upload "$RELEASE" --repo "$GITHUB_REPOSITORY" --clobber upload/*.iso upload/SHA256SUMS
+          version="${RELEASE#v}"
+          sed -e "s/@VERSION@/$version/g" packaging/release-notes.md > notes.md
+          gh release edit "$RELEASE" --repo "$GITHUB_REPOSITORY" --notes-file notes.md

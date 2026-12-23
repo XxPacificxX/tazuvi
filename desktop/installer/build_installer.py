@@ -12,6 +12,11 @@ the Tazuvi settings and packages added.
                  FIRST DISK, so only ever use it in a virtual machine
 
 Ubuntu's installer is checked against Ubuntu's signed checksums before use.
+Its offline package store (/pool, about 1.6 GB of kernels, firmware and
+drivers for installing without internet) is left out: Tazuvi Desktop's
+installer downloads the desktop from Ubuntu anyway, and this keeps the
+installer under GitHub's 2 GiB limit for release files, so it can be
+downloaded from the releases page.
 Needs curl, xorriso, gpgv and Ubuntu's archive keyring (the ubuntu-keyring
 package, part of every Ubuntu).
 
@@ -36,6 +41,8 @@ UBUNTU = "https://releases.ubuntu.com/24.04"
 KEYRING = Path("/usr/share/keyrings/ubuntu-archive-keyring.gpg")
 ISO_NAME = re.compile(r"ubuntu-24\.04(?:\.(\d+))?-live-server-amd64\.iso")
 PACKAGES = ["tazuvi-ledger", "tazuvi-desktop"]
+# GitHub's limit for a release file (2 GiB).
+RELEASE_FILE_LIMIT = 2 * 1024 ** 3
 # Files only the automated test installer carries (see test/autoinstall-test.yaml).
 TEST_FILES = ["tazuvi-install-test.service", "tazuvi-install-report", "99-tazuvi-test-serial.cfg"]
 
@@ -102,7 +109,8 @@ def main():
         added.update({f"./tazuvi/{p.relative_to(payload)}": p
                       for p in sorted(payload.rglob("*")) if p.is_file()})
         lines = [line for line in md5sums.read_text().splitlines()
-                 if line.split("  ", 1)[-1] not in added]
+                 if line.split("  ", 1)[-1] not in added
+                 and not line.split("  ", 1)[-1].startswith("./pool/")]
         lines += [f"{hashlib.md5(path.read_bytes()).hexdigest()}  {name}" for name, path in added.items()]
         md5sums.write_text("\n".join(lines) + "\n")
 
@@ -114,11 +122,18 @@ def main():
              "-map", config, "/autoinstall.yaml",
              "-map", payload, "/tazuvi",
              "-map", md5sums, "/md5sum.txt",
+             # Leave out the offline package store. The package lists in
+             # /dists stay, signed by Ubuntu: apt gets the files from
+             # Ubuntu's servers instead.
+             "-rm_r", "/pool", "--",
              "-boot_image", "any", "replay"], quiet=True)
 
+    size = out.stat().st_size
+    if size >= RELEASE_FILE_LIMIT:
+        sys.exit(f"{out} is {size / 1024 ** 3:.2f} GiB, over GitHub's 2 GiB limit for release files")
     digest = sha256(out)
     out.with_name(out.name + ".sha256").write_text(f"{digest}  {out.name}\n")
-    print(f"\nTazuvi Desktop installer: {out}\nSHA-256: {digest}")
+    print(f"\nTazuvi Desktop installer: {out} ({size / 1024 ** 3:.2f} GiB)\nSHA-256: {digest}")
     return 0
 
 

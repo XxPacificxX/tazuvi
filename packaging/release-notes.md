@@ -2,11 +2,12 @@ Tazuvi @VERSION@ is an early preview for testing, not yet for everyday use.
 
 ## Install
 
-**Tazuvi Desktop on a new computer:** download the installer from the
-[release build](@RUN@) (`tazuvi-desktop-installer`, about 3.4 GB, sign in to
-GitHub to download). Write it to a USB stick with balenaEtcher or Rufus (DD
-mode) and start the computer from it. The installer asks for the network, the
-disk and your account: on the disk screen, tick "Encrypt the LVM group".
+**Tazuvi Desktop on a new computer:** download
+`tazuvi-desktop-@VERSION@-amd64.iso` (about 1.7 GB) below. Write it to a USB
+stick with balenaEtcher or Rufus (DD mode) and start the computer from it.
+The installer asks for the network, the disk and your account: on the disk
+screen, tick "Encrypt the LVM group". It needs the internet to download
+Ubuntu's desktop.
 
 **Tazuvi Desktop on Ubuntu 24.04 you already have:**
 
