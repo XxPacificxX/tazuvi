@@ -106,7 +106,8 @@ record of how GitHub built it.
 | The phone tool | `sudo apt install ./tazuvi-phone_*_arm64.deb` on Mobian or another Debian-based phone system |
 
 Every change to the installer is tested on GitHub by installing it on a fresh
-virtual computer with Secure Boot on and checking each protection.
+virtual computer with Secure Boot on and the disk encrypted, unlocking it,
+and checking each protection.
 
 ## Build it yourself
 

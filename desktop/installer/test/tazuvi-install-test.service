@@ -6,7 +6,7 @@ After=graphical.target multi-user.target tazuvi-ledger.service nftables.service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'sleep 20; { echo TAZUVI-CHECK-BEGIN; tazuvi-desktop check --json; echo TAZUVI-CHECK-END; for s in tazuvi-ledger nftables gdm; do echo "TAZUVI-SERVICE $s $(systemctl is-active $s)"; done; echo "TAZUVI-DEFAULT-TARGET $(systemctl get-default)"; echo TAZUVI-TEST-DONE; } > /dev/ttyS0 2>&1; systemctl poweroff'
+ExecStart=/usr/local/sbin/tazuvi-install-report
 
 [Install]
 WantedBy=graphical.target

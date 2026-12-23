@@ -1,0 +1,23 @@
+#!/bin/sh
+# Only on the automated test installer: once the new computer has started,
+# report its protections on the serial port, then power off.
+sleep 20
+# Keep kernel messages off the serial port while reporting.
+dmesg -n 1
+{
+    echo TAZUVI-CHECK-BEGIN
+    tazuvi-desktop check --json
+    echo TAZUVI-CHECK-END
+    for s in tazuvi-ledger nftables gdm; do
+        echo "TAZUVI-SERVICE $s $(systemctl is-active $s)"
+    done
+    echo "TAZUVI-DEFAULT-TARGET $(systemctl get-default)"
+    # The layers under the system's files, from the top down to the disk.
+    echo "TAZUVI-ROOT-LAYERS $(lsblk -s -rno TYPE "$(findmnt -no SOURCE /)" | tr '\n' ' ')"
+    lsblk -o NAME,TYPE,FSTYPE,SIZE,MOUNTPOINTS
+    # A random marker the installer wrote inside the encrypted disk. The test
+    # looks for it in the raw disk image afterwards: it must not be readable.
+    echo "TAZUVI-CANARY $(cat /var/lib/tazuvi-test/canary 2>/dev/null || echo missing)"
+    echo TAZUVI-TEST-DONE
+} > /dev/ttyS0 2>&1
+systemctl poweroff

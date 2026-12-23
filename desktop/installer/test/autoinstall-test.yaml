@@ -1,6 +1,8 @@
 # Settings for the automated install test only. Unlike autoinstall.yaml it
 # asks nothing and ERASES THE FIRST DISK, so it is never put on a release.
-# The account below exists only inside the throwaway test machine.
+# The account and disk passphrase below exist only inside the throwaway
+# test machine. The disk is encrypted, as on a customer's computer, and the
+# test types the passphrase over the serial port at start-up.
 autoinstall:
   version: 1
   locale: en_US.UTF-8
@@ -19,6 +21,7 @@ autoinstall:
   storage:
     layout:
       name: lvm
+      password: tazuvi-test-passphrase
   ssh:
     install-server: false
   codecs:
@@ -36,7 +39,15 @@ autoinstall:
     - rm -rf /target/var/cache/tazuvi
     - cp /cdrom/tazuvi/01-network-manager-all.yaml /target/etc/netplan/
     - chmod 600 /target/etc/netplan/*.yaml
-    # The test's own step: report the protections at first start.
+    # The test's own steps: report the protections at first start, show
+    # start-up and the passphrase prompt on the serial port, and leave a
+    # random marker inside the encrypted disk.
+    - cp /cdrom/tazuvi/test/tazuvi-install-report /target/usr/local/sbin/
     - cp /cdrom/tazuvi/test/tazuvi-install-test.service /target/etc/systemd/system/
     - curtin in-target -- systemctl enable tazuvi-install-test.service
+    - mkdir -p /target/etc/default/grub.d
+    - cp /cdrom/tazuvi/test/99-tazuvi-test-serial.cfg /target/etc/default/grub.d/
+    - curtin in-target -- update-grub
+    - mkdir -p /target/var/lib/tazuvi-test
+    - sh -c 'od -An -N24 -tx1 /dev/urandom | tr -d " \n" > /target/var/lib/tazuvi-test/canary'
   shutdown: poweroff

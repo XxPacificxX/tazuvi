@@ -58,6 +58,38 @@ def wanted_sysctls():
     return values
 
 
+def root_is_encrypted(root):
+    """Whether the device holding / is encrypted with dm-crypt (LUKS).
+
+    Follows the device under / down through LVM and the like to the disk,
+    looking for a dm-crypt layer. Returns None when that can't be read.
+    """
+    try:
+        mounts = (root / "proc/self/mounts").read_text().splitlines()
+    except OSError:
+        return None
+    device = next((line.split()[0] for line in mounts if len(line.split()) > 1 and line.split()[1] == "/"), None)
+    if not device or not device.startswith("/dev/"):
+        return None
+    name = Path(os.path.realpath(root / device.lstrip("/"))).name
+    blocks = root / "sys/class/block"
+    if not (blocks / name).exists():
+        return None
+    seen, todo = set(), [name]
+    while todo:
+        current = todo.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        uuid = blocks / current / "dm/uuid"
+        if uuid.exists() and uuid.read_text().startswith("CRYPT-"):
+            return True
+        slaves = blocks / current / "slaves"
+        if slaves.is_dir():
+            todo.extend(p.name for p in slaves.iterdir())
+    return False
+
+
 def installed_packages(root):
     """Names of installed packages, read from dpkg's status file."""
     status = root / "var/lib/dpkg/status"
@@ -190,12 +222,20 @@ def check(root):
         "hook input" in text and "policy drop" in text and enabled,
         "on at boot" if enabled else "the nftables service isn't enabled")
 
-    # Disk encryption: something listed in /etc/crypttab.
-    crypttab = root / "etc/crypttab"
-    entries = [l for l in crypttab.read_text().splitlines() if l.strip() and not l.lstrip().startswith("#")] \
-        if crypttab.exists() else []
-    add("Disk is encrypted", bool(entries),
-        f"{len(entries)} encrypted volume(s)" if entries else "no encrypted volumes in /etc/crypttab")
+    # Disk encryption: the system's own files must sit on an encrypted
+    # device. Where that can't be read (a container), fall back to
+    # /etc/crypttab.
+    encrypted = root_is_encrypted(root)
+    if encrypted is None:
+        crypttab = root / "etc/crypttab"
+        entries = [l for l in crypttab.read_text().splitlines()
+                   if l.strip() and not l.lstrip().startswith("#")] if crypttab.exists() else []
+        add("Disk is encrypted", bool(entries),
+            f"{len(entries)} encrypted volume(s) in /etc/crypttab" if entries
+            else "no encrypted volumes in /etc/crypttab")
+    else:
+        add("Disk is encrypted", encrypted,
+            "the system disk is encrypted (LUKS)" if encrypted else "the system disk is not encrypted")
 
     # Secure Boot: the firmware variable's last byte is 1 when it is on.
     var = root / SECURE_BOOT_VAR

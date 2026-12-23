@@ -36,6 +36,8 @@ UBUNTU = "https://releases.ubuntu.com/24.04"
 KEYRING = Path("/usr/share/keyrings/ubuntu-archive-keyring.gpg")
 ISO_NAME = re.compile(r"ubuntu-24\.04(?:\.(\d+))?-live-server-amd64\.iso")
 PACKAGES = ["tazuvi-ledger", "tazuvi-desktop"]
+# Files only the automated test installer carries (see test/autoinstall-test.yaml).
+TEST_FILES = ["tazuvi-install-test.service", "tazuvi-install-report", "99-tazuvi-test-serial.cfg"]
 
 
 def main():
@@ -87,7 +89,8 @@ def main():
         config = HERE / ("test/autoinstall-test.yaml" if args.test else "autoinstall.yaml")
         if args.test:
             (payload / "test").mkdir()
-            shutil.copy(HERE / "test/tazuvi-install-test.service", payload / "test")
+            for name in TEST_FILES:
+                shutil.copy(HERE / "test" / name, payload / "test")
 
         # Ubuntu's start-up integrity check reads md5sum.txt: list the changed
         # boot menu and the added files so it passes.

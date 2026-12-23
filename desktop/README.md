@@ -55,10 +55,12 @@ Write it to a USB stick with balenaEtcher or Rufus (DD mode), or
 `sudo dd if=build/tazuvi-desktop-0.1.0-amd64.iso of=/dev/sdX bs=4M status=progress`.
 
 Every change to this folder is tested on GitHub: `--test` builds an installer
-that asks nothing, `installer/test/install_test.py` installs it on a fresh
-virtual computer with UEFI and Secure Boot on, starts it, and checks that
-every protection passes (except disk encryption, which an unattended test
-can't unlock).
+that asks nothing, and `installer/test/install_test.py` installs it on a fresh
+virtual computer with UEFI and Secure Boot on and the disk encrypted. At
+start-up the test types a wrong passphrase, which must be refused, then the
+right one, and checks that every protection passes. Then it searches the raw
+disk image, as a thief with the disk would, for a random marker written
+inside the encrypted part: it must not be readable.
 
 Tests run against made-up system folders, so they never touch this computer:
 `python3 -m unittest discover -s desktop/tests`.
